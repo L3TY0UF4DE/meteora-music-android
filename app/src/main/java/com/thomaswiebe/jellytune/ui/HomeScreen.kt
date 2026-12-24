@@ -101,6 +101,90 @@ fun HomeScreen(
     ) {
         Spacer(Modifier.height(14.dp))
 
+        // Top bar: page title and the library switch + Settings buttons.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Home",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 28.sp
+            )
+            Spacer(Modifier.weight(1f))
+            Box {
+                IconButton(onClick = { showLibraryMenu = true }) {
+                    Icon(
+                        Icons.Filled.Layers,
+                        contentDescription = "Switch library",
+                        tint = Color.White.copy(alpha = 0.85f)
+                    )
+                }
+                DropdownMenu(
+                    expanded = showLibraryMenu,
+                    onDismissRequest = { showLibraryMenu = false }
+                ) {
+                    Text(
+                        "Switch Library",
+                        color = ThemeColors.textTertiary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                    if (libraries.isEmpty()) {
+                        if (librariesState is LoadState.Failed) {
+                            DropdownMenuItem(
+                                text = { Text("Couldn't load libraries · Tap to retry") },
+                                onClick = {
+                                    showLibraryMenu = false
+                                    library.loadLibraries()
+                                }
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text("No music libraries found") },
+                                onClick = {},
+                                enabled = false
+                            )
+                        }
+                    } else {
+                        libraries.forEach { item ->
+                            val isCurrent = item.id == selectedLibraryID
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        item.name,
+                                        color = if (isCurrent) ThemeColors.accentBright else Color.White,
+                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        if (isCurrent) Icons.Filled.Check else Icons.Filled.LibraryMusic,
+                                        contentDescription = null,
+                                        tint = if (isCurrent) ThemeColors.accentBright else ThemeColors.textSecondary
+                                    )
+                                },
+                                onClick = {
+                                    showLibraryMenu = false
+                                    if (!isCurrent) library.selectLibrary(item.id)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    Icons.Filled.Settings,
+                    contentDescription = "Settings",
+                    tint = Color.White.copy(alpha = 0.85f)
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
         // Greeting hero
         Box(
             modifier = Modifier
@@ -118,89 +202,14 @@ fun HomeScreen(
                 .padding(horizontal = 22.dp, vertical = 24.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "$greeting, ${session?.userName ?: "there"}",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box {
-                        IconButton(onClick = { showLibraryMenu = true }) {
-                            Icon(
-                                Icons.Filled.Layers,
-                                contentDescription = "Switch library",
-                                tint = Color.White.copy(alpha = 0.85f)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showLibraryMenu,
-                            onDismissRequest = { showLibraryMenu = false }
-                        ) {
-                            Text(
-                                "Switch Library",
-                                color = ThemeColors.textTertiary,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                            )
-                            if (libraries.isEmpty()) {
-                                if (librariesState is LoadState.Failed) {
-                                    DropdownMenuItem(
-                                        text = { Text("Couldn't load libraries · Tap to retry") },
-                                        onClick = {
-                                            showLibraryMenu = false
-                                            library.loadLibraries()
-                                        }
-                                    )
-                                } else {
-                                    DropdownMenuItem(
-                                        text = { Text("No music libraries found") },
-                                        onClick = {},
-                                        enabled = false
-                                    )
-                                }
-                            } else {
-                                libraries.forEach { item ->
-                                    val isCurrent = item.id == selectedLibraryID
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                item.name,
-                                                color = if (isCurrent) ThemeColors.accentBright else Color.White,
-                                                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                if (isCurrent) Icons.Filled.Check else Icons.Filled.LibraryMusic,
-                                                contentDescription = null,
-                                                tint = if (isCurrent) ThemeColors.accentBright else ThemeColors.textSecondary
-                                            )
-                                        },
-                                        onClick = {
-                                            showLibraryMenu = false
-                                            if (!isCurrent) library.selectLibrary(item.id)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            Icons.Filled.Settings,
-                            contentDescription = "Settings",
-                            tint = Color.White.copy(alpha = 0.85f)
-                        )
-                    }
-                }
+                Text(
+                    "$greeting, ${session?.userName ?: "there"}",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(
                     "Here's what's new in ${selectedLibrary?.name ?: "your library"}.",
                     color = Color.White.copy(alpha = 0.68f),
@@ -234,25 +243,18 @@ fun HomeScreen(
                             )
                         }
                     }
-                    if (recentState == LoadState.Loaded && recentAlbums.isNotEmpty()) {
-                        Text(
-                            "${recentAlbums.size} new " + if (recentAlbums.size == 1) "album" else "albums",
-                            color = Color.White.copy(alpha = 0.74f),
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.5.sp,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.16f))
-                                .padding(horizontal = 11.dp, vertical = 6.dp)
-                        )
-                    }
                 }
             }
         }
 
         Spacer(Modifier.height(24.dp))
 
-        SectionTitle("Recently Added")
+        SectionTitle(
+            "Recently Added",
+            detail = if (recentState == LoadState.Loaded && recentAlbums.isNotEmpty()) {
+                "${recentAlbums.size} " + if (recentAlbums.size == 1) "album" else "albums"
+            } else null
+        )
 
         Spacer(Modifier.height(14.dp))
 
@@ -333,18 +335,18 @@ fun HomeScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ShortcutTile("Albums", "Full collection", Icons.Filled.Album, Modifier.weight(1f)) {
+                ShortcutTile("Albums", "Full collection", Icons.Filled.Album, listOf(Color(0xFF8552F5), Color(0xFF5A36B0)), Modifier.weight(1f)) {
                     onSelectTab(1)
                 }
-                ShortcutTile("Artists", "Every artist", Icons.Filled.Person, Modifier.weight(1f)) {
+                ShortcutTile("Artists", "Every artist", Icons.Filled.Person, listOf(Color(0xFFE45BA9), Color(0xFF7C2E80)), Modifier.weight(1f)) {
                     onSelectTab(3)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ShortcutTile("Songs", "All tracks", Icons.Filled.LibraryMusic, Modifier.weight(1f)) {
+                ShortcutTile("Songs", "All tracks", Icons.Filled.LibraryMusic, listOf(Color(0xFF3B97E8), Color(0xFF1E4D9C)), Modifier.weight(1f)) {
                     onSelectTab(4)
                 }
-                ShortcutTile("Search", "Find anything", Icons.Filled.Search, Modifier.weight(1f)) {
+                ShortcutTile("Search", "Find anything", Icons.Filled.Search, listOf(Color(0xFFE88A3D), Color(0xFF8C452E)), Modifier.weight(1f)) {
                     onSelectTab(2)
                 }
             }
@@ -359,6 +361,7 @@ private fun ShortcutTile(
     title: String,
     subtitle: String,
     icon: ImageVector,
+    colors: List<Color>,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -372,12 +375,12 @@ private fun ShortcutTile(
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(ThemeColors.accent.copy(alpha = 0.16f)),
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Brush.linearGradient(colors)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = ThemeColors.accentBright, modifier = Modifier.size(17.dp))
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(17.dp))
         }
         Spacer(Modifier.width(11.dp))
         Column {

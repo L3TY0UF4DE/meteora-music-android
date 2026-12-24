@@ -49,6 +49,8 @@ import com.thomaswiebe.jellytune.ui.components.AlbumCard
 import com.thomaswiebe.jellytune.ui.components.ArtistCard
 import com.thomaswiebe.jellytune.ui.components.LoadingStateView
 import com.thomaswiebe.jellytune.ui.components.SectionTitle
+import com.thomaswiebe.jellytune.ui.components.SongDivider
+import com.thomaswiebe.jellytune.ui.components.SongListCard
 import com.thomaswiebe.jellytune.ui.components.SongRow
 import com.thomaswiebe.jellytune.ui.components.StateView
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
@@ -104,6 +106,13 @@ fun SearchScreen(
     val index by PlayerController.index.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
+        Text(
+            "Search",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 28.sp,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)
+        )
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -115,6 +124,7 @@ fun SearchScreen(
                 Icon(Icons.Filled.Search, null, tint = ThemeColors.accentBright)
             },
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
@@ -128,9 +138,9 @@ fun SearchScreen(
             trimmed.length < 2 -> Box(Modifier.fillMaxSize()) {
                 StateView(
                     symbol = Icons.Filled.Search,
-                    title = "Find Your Next Favorite",
+                    title = "Find your next favorite",
                     message = if (trimmed.isEmpty())
-                        "Search artists, albums, and songs on ${
+                        "Find artists, albums, and songs on ${
                             sessionStore.session.value?.displayServerName ?: "your server"
                         }."
                     else
@@ -146,7 +156,7 @@ fun SearchScreen(
             errorMessage != null -> Box(Modifier.fillMaxSize().padding(20.dp)) {
                 StateView(
                     symbol = Icons.Filled.Warning,
-                    title = "Search Failed",
+                    title = "Search failed",
                     message = errorMessage.orEmpty(),
                     actionTitle = "Try Again",
                     action = { retryNonce++ },
@@ -157,7 +167,7 @@ fun SearchScreen(
             hasSearched && results.isEmpty -> Box(Modifier.fillMaxSize().padding(20.dp)) {
                 StateView(
                     symbol = Icons.Filled.Search,
-                    title = "No Results for \u201C$trimmed\u201D",
+                    title = "No results for \u201C$trimmed\u201D",
                     message = "Try a different spelling, or search for another artist, album, or song.",
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -212,20 +222,23 @@ fun SearchScreen(
                 }
                 if (results.songs.isNotEmpty()) {
                     item(key = "songs") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             SectionTitle("Songs", "${results.songs.size}")
-                            results.songs.forEachIndexed { songIndex, song ->
-                                SongRow(
-                                    song = song,
-                                    artworkUrl = client?.imageURL(song.artworkItemID, 180) ?: "",
-                                    isCurrent = queue.getOrNull(index)?.id == song.id,
-                                    showIndex = songIndex + 1,
-                                    onClick = {
-                                        if (PlayerController.playFromUser(results.songs, songIndex)) {
-                                            AppNav.openNowPlaying?.invoke()
-                                        }
-                                    }
-                                )
+                            SongListCard {
+                                results.songs.forEachIndexed { songIndex, song ->
+                                    SongRow(
+                                        song = song,
+                                        artworkUrl = client?.imageURL(song.artworkItemID, 180) ?: "",
+                                        isCurrent = queue.getOrNull(index)?.id == song.id,
+                                        onClick = {
+                                            if (PlayerController.playFromUser(results.songs, songIndex)) {
+                                                AppNav.openNowPlaying?.invoke()
+                                            }
+                                        },
+                                        modifier = Modifier.padding(horizontal = 14.dp)
+                                    )
+                                    if (songIndex != results.songs.lastIndex) SongDivider()
+                                }
                             }
                         }
                     }

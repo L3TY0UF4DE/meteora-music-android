@@ -49,13 +49,14 @@ import com.thomaswiebe.jellytune.core.AppSettings
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.MediaItem
 import com.thomaswiebe.jellytune.player.PlayerController
+import com.thomaswiebe.jellytune.ui.components.AlbumTrackRow
 import com.thomaswiebe.jellytune.ui.components.ArtworkView
 import com.thomaswiebe.jellytune.ui.components.GlassPillButton
 import com.thomaswiebe.jellytune.ui.components.LoadingStateView
 import com.thomaswiebe.jellytune.ui.components.PrimaryPillButton
 import com.thomaswiebe.jellytune.ui.components.SongDivider
+import com.thomaswiebe.jellytune.ui.components.SectionTitle
 import com.thomaswiebe.jellytune.ui.components.SongListCard
-import com.thomaswiebe.jellytune.ui.components.SongRow
 import com.thomaswiebe.jellytune.ui.components.StateView
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
 import com.thomaswiebe.jellytune.util.Fmt
@@ -198,10 +199,14 @@ fun AlbumDetailScreen() {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         PrimaryPillButton(
                             "Play",
                             icon = Icons.Filled.PlayArrow,
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 playCollection(tracks, shuffled = false) {
                                     if (AppSettings.shouldAutoOpenPlayer(context)) {
@@ -213,6 +218,7 @@ fun AlbumDetailScreen() {
                         GlassPillButton(
                             "Shuffle",
                             icon = Icons.Filled.Shuffle,
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 playCollection(tracks, shuffled = true) {
                                     if (AppSettings.shouldAutoOpenPlayer(context)) {
@@ -226,28 +232,11 @@ fun AlbumDetailScreen() {
             }
 
             item(key = "section-title") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Tracks",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 19.sp
-                    )
-                    if (tracks.isNotEmpty()) {
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "${tracks.size}",
-                            color = ThemeColors.textTertiary,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
+                SectionTitle(
+                    "Tracks",
+                    detail = if (tracks.isNotEmpty()) tracks.size.toString() else null,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
             }
 
             when {
@@ -256,12 +245,11 @@ fun AlbumDetailScreen() {
                         modifier = Modifier.padding(horizontal = 14.dp)
                     ) {
                         tracks.forEachIndexed { trackIndex, track ->
-                            SongRow(
-                                song = track,
-                                artworkUrl = client?.imageURL(track.artworkItemID, 180) ?: "",
+                            AlbumTrackRow(
+                                track = track,
+                                number = trackIndex + 1,
                                 isCurrent = queue.getOrNull(index)?.id == track.id,
-                                showIndex = track.indexNumber ?: (trackIndex + 1),
-                                qualitySubtitle = AppSettings.shouldShowAudioDetails(context),
+                                showAudioDetails = AppSettings.shouldShowAudioDetails(context),
                                 onClick = {
                                     if (PlayerController.playFromUser(
                                             tracks,
@@ -270,8 +258,7 @@ fun AlbumDetailScreen() {
                                     ) {
                                         AppNav.openNowPlaying?.invoke()
                                     }
-                                },
-                                modifier = Modifier.padding(horizontal = 8.dp)
+                                }
                             )
                             if (trackIndex < tracks.size - 1) {
                                 SongDivider()
@@ -300,8 +287,8 @@ fun AlbumDetailScreen() {
                 else -> item(key = "empty") {
                     StateView(
                         symbol = Icons.Filled.Warning,
-                        title = "No Tracks",
-                        message = "This album doesn't have any playable tracks on your server."
+                        title = "No tracks on this album",
+                        message = "Jellyfin didn't return any audio tracks for this release."
                     )
                 }
             }

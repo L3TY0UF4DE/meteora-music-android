@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -266,14 +267,15 @@ fun AlbumCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .shadow(10.dp, RoundedCornerShape(16.dp), clip = false)
+                .clip(RoundedCornerShape(16.dp))
         ) {
             ArtworkView(
                 url = artworkUrl,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f),
-                cornerRadius = 12,
+                cornerRadius = 16,
                 placeholderIcon = Icons.Filled.Album
             )
             album.productionYear?.let { year ->
@@ -309,7 +311,7 @@ fun AlbumCard(
             album.artistLine ?: "Unknown artist",
             color = ThemeColors.textSecondary,
             fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
+            fontSize = 12.5.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -326,18 +328,31 @@ fun ArtistCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .cardSurface(16)
-            .padding(vertical = 13.dp),
+            .cardSurface(24)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            modifier = Modifier.size(86.dp),
+            modifier = Modifier.size(108.dp),
             contentAlignment = Alignment.Center
         ) {
+            Box(
+                Modifier
+                    .size(108.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            listOf(
+                                ThemeColors.accent.copy(alpha = 0.28f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
             ArtworkView(
                 url = artworkUrl,
-                modifier = Modifier.size(74.dp),
-                cornerRadius = 37,
+                modifier = Modifier.size(92.dp),
+                cornerRadius = 46,
                 placeholderIcon = Icons.Filled.MusicNote
             )
         }
@@ -346,10 +361,11 @@ fun ArtistCard(
             artist.name,
             color = Color.White,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            maxLines = 1,
+            fontSize = 15.sp,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp)
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
         Spacer(Modifier.height(2.dp))
         Text(
@@ -360,7 +376,7 @@ fun ArtistCard(
             },
             color = ThemeColors.textTertiary,
             fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
+            fontSize = 11.5.sp,
             maxLines = 1
         )
     }
@@ -371,78 +387,127 @@ fun SongRow(
     song: MediaItem,
     artworkUrl: String,
     isCurrent: Boolean,
-    showIndex: Int? = null,
-    qualitySubtitle: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val subtitleText = if (qualitySubtitle) {
-        listOfNotNull(song.stats.bitrateText, song.stats.sampleRateText)
-            .joinToString(" • ")
-            .ifEmpty { song.artistAlbumLine ?: "Unknown artist" }
-    } else {
-        song.artistAlbumLine ?: "Unknown artist"
-    }
-
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 7.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.width(30.dp),
-            contentAlignment = Alignment.CenterEnd
-        ) {
-            if (isCurrent) {
-                Icon(
-                    Icons.Filled.GraphicEq,
-                    contentDescription = "Playing",
-                    tint = ThemeColors.accentBright,
-                    modifier = Modifier.size(16.dp)
-                )
-            } else if (showIndex != null) {
-                Text(
-                    showIndex.toString(),
-                    color = ThemeColors.textTertiary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp
-                )
-            }
-        }
-        Spacer(Modifier.width(10.dp))
         ArtworkView(
             url = artworkUrl,
-            modifier = Modifier.size(42.dp),
-            cornerRadius = 7,
+            modifier = Modifier.size(48.dp),
+            cornerRadius = 10,
             placeholderIcon = Icons.Filled.MusicNote
         )
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 song.name,
                 color = if (isCurrent) ThemeColors.accentBright else Color.White,
                 fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            Spacer(Modifier.height(2.dp))
             Text(
-                subtitleText,
+                song.artistAlbumLine ?: "Unknown artist",
                 color = ThemeColors.textSecondary,
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.5.sp,
+                fontSize = 12.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
         Spacer(Modifier.width(8.dp))
+        if (isCurrent) {
+            Icon(
+                Icons.Filled.GraphicEq,
+                contentDescription = "Playing",
+                tint = ThemeColors.accentBright,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+        }
         Text(
             Fmt.time(song.duration),
             color = ThemeColors.textTertiary,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp
+        )
+    }
+}
+
+/** The iOS AlbumDetail `TrackRow`: number, title, audio stats, duration. */
+@Composable
+fun AlbumTrackRow(
+    track: MediaItem,
+    number: Int,
+    isCurrent: Boolean,
+    showAudioDetails: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(13.dp))
+            .background(if (isCurrent) ThemeColors.accent.copy(alpha = 0.11f) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.width(24.dp), contentAlignment = Alignment.CenterEnd) {
+            if (isCurrent) {
+                Icon(
+                    Icons.Filled.GraphicEq,
+                    contentDescription = "Playing",
+                    tint = ThemeColors.accentBright,
+                    modifier = Modifier.size(14.dp)
+                )
+            } else {
+                Text(
+                    (track.indexNumber ?: number).toString(),
+                    color = ThemeColors.textTertiary,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                track.name,
+                color = if (isCurrent) ThemeColors.accentBright else Color.White,
+                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (showAudioDetails) {
+                Spacer(Modifier.height(3.dp))
+                val badge = listOfNotNull(track.stats.bitrateText, track.stats.sampleRateText)
+                    .joinToString(" · ")
+                if (badge.isNotEmpty()) {
+                    Text(
+                        badge,
+                        color = ThemeColors.textSecondary,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.5.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            Fmt.time(track.duration),
+            color = ThemeColors.textTertiary,
+            fontWeight = FontWeight.Medium,
             fontSize = 12.sp
         )
     }
@@ -488,15 +553,17 @@ fun SectionTitle(title: String, detail: String? = null, modifier: Modifier = Mod
             title,
             color = Color.White,
             fontWeight = FontWeight.Bold,
-            fontSize = 19.sp
+            fontSize = 20.sp
         )
         if (detail != null) {
+            Spacer(Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             Text(
                 detail,
                 color = ThemeColors.textTertiary,
                 fontWeight = FontWeight.Medium,
-                fontSize = 12.sp
+                fontSize = 12.5.sp,
+                maxLines = 1
             )
         }
     }
@@ -506,52 +573,62 @@ fun SectionTitle(title: String, detail: String? = null, modifier: Modifier = Mod
 
 @Composable
 fun AudioQualityCard(stats: AudioStats, modifier: Modifier = Modifier) {
-    val headline = listOfNotNull(stats.codecText ?: stats.containerText, stats.sampleRateText)
-        .joinToString(" · ").ifEmpty { "Audio quality unavailable" }
-    val detail = listOfNotNull(stats.bitDepthText, stats.bitrateText, stats.channelsText)
-        .joinToString(" · ").ifEmpty { "No stream details from the server" }
+    val resolution = listOfNotNull(stats.bitDepthText, stats.sampleRateText)
+        .joinToString(" / ")
+    val headline = listOfNotNull(stats.codecText ?: stats.containerText, resolution)
+        .joinToString(" · ").ifEmpty { "Audio quality" }
+    val detail = listOfNotNull(stats.bitrateText, stats.channelsText)
+        .joinToString(" · ").ifEmpty { "Details unavailable" }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .cardSurface(14)
-            .padding(horizontal = 13.dp, vertical = 10.dp),
+            .cardSurface(18)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(ThemeColors.accent.copy(alpha = 0.22f)),
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            ThemeColors.accent.copy(alpha = 0.45f),
+                            ThemeColors.accentSoft.copy(alpha = 0.28f)
+                        )
+                    )
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Filled.GraphicEq,
                 contentDescription = null,
-                tint = ThemeColors.accentBright,
-                modifier = Modifier.size(17.dp)
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
             )
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 "AUDIO QUALITY",
-                color = ThemeColors.textTertiary,
+                color = Color.White.copy(alpha = 0.48f),
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 9.sp,
-                letterSpacing = 1.sp
+                fontSize = 9.5.sp,
+                letterSpacing = 0.9.sp
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 headline,
                 color = Color.White,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 detail,
-                color = ThemeColors.textSecondary,
+                color = Color.White.copy(alpha = 0.58f),
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp,
                 maxLines = 1,

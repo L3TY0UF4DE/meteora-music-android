@@ -35,6 +35,7 @@ import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.MediaItem
 import com.thomaswiebe.jellytune.player.PlayerController
 import com.thomaswiebe.jellytune.ui.components.LoadingStateView
+import com.thomaswiebe.jellytune.ui.components.SongDivider
 import com.thomaswiebe.jellytune.ui.components.SongRow
 import com.thomaswiebe.jellytune.ui.components.StateView
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
@@ -52,10 +53,17 @@ fun SongsScreen() {
     LaunchedEffect(Unit) { library.loadSongs() }
 
     Column(Modifier.fillMaxSize()) {
+        Text(
+            "Songs",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 28.sp,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -69,7 +77,7 @@ fun SongsScreen() {
                 when (state) {
                     LoadState.Loaded ->
                         "${songs.size} ${if (songs.size == 1) "song" else "songs"} · sorted by title"
-                    LoadState.Loading -> "Fetching your songs…"
+                    LoadState.Loading -> "Loading your songs…"
                     else -> "All songs in your library"
                 },
                 color = ThemeColors.textSecondary,
@@ -116,14 +124,16 @@ fun SongsScreen() {
                                 song = song,
                                 artworkUrl = client?.imageURL(song.artworkItemID, 180) ?: "",
                                 isCurrent = queue.getOrNull(index)?.id == song.id,
-                                showIndex = songIndex + 1,
                                 onClick = {
                                     if (PlayerController.playFromUser(songs, songIndex)) {
                                         AppNav.openNowPlaying?.invoke()
                                     }
                                 },
-                                modifier = Modifier.padding(horizontal = 14.dp)
+                                modifier = Modifier.padding(horizontal = 20.dp)
                             )
+                            if (songIndex != songs.lastIndex) {
+                                SongDivider(modifier = Modifier.padding(horizontal = 20.dp))
+                            }
                         }
                     }
                 }
@@ -136,7 +146,7 @@ fun SongsScreen() {
             state is LoadState.Failed -> Box(Modifier.fillMaxSize().padding(20.dp)) {
                 StateView(
                     symbol = Icons.Filled.Warning,
-                    title = "Couldn't Load Songs",
+                    title = "Can't Load Songs",
                     message = (state as LoadState.Failed).message,
                     actionTitle = "Try Again",
                     action = { library.loadSongs(force = true) },
@@ -147,10 +157,8 @@ fun SongsScreen() {
             else -> Box(Modifier.fillMaxSize().padding(20.dp)) {
                 StateView(
                     symbol = Icons.Filled.LibraryMusic,
-                    title = "No Songs Yet",
+                    title = "No songs yet",
                     message = "No tracks were found in your Jellyfin library.",
-                    actionTitle = "Refresh",
-                    action = { library.loadSongs(force = true) },
                     modifier = Modifier.align(Alignment.Center)
                 )
             }

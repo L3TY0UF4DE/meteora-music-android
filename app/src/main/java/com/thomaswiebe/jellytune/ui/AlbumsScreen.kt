@@ -51,10 +51,17 @@ fun AlbumsScreen(onOpenAlbum: (MediaItem) -> Unit) {
     LaunchedEffect(Unit) { library.loadAlbums() }
 
     Column(Modifier.fillMaxSize()) {
+        Text(
+            "Albums",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 28.sp,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -80,10 +87,10 @@ fun AlbumsScreen(onOpenAlbum: (MediaItem) -> Unit) {
 
         when {
             albums.isNotEmpty() -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 150.dp),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 30.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(26.dp)
             ) {
                 items(albums) { album ->
                     Box(Modifier.clickable { onOpenAlbum(album) }) {
@@ -96,13 +103,13 @@ fun AlbumsScreen(onOpenAlbum: (MediaItem) -> Unit) {
             }
 
             state is LoadState.Loading -> Box(Modifier.fillMaxSize()) {
-                LoadingStateView("Fetching your albums…", Modifier.align(Alignment.Center))
+                LoadingStateView("Loading your album collection…", Modifier.align(Alignment.Center))
             }
 
             state is LoadState.Failed -> Box(Modifier.fillMaxSize().padding(20.dp)) {
                 StateView(
                     symbol = Icons.Filled.Warning,
-                    title = "Couldn't Load Albums",
+                    title = "Can't Load Albums",
                     message = (state as LoadState.Failed).message,
                     actionTitle = "Try Again",
                     action = { library.loadAlbums(force = true) },
@@ -113,8 +120,8 @@ fun AlbumsScreen(onOpenAlbum: (MediaItem) -> Unit) {
             else -> Box(Modifier.fillMaxSize().padding(20.dp)) {
                 StateView(
                     symbol = Icons.Filled.Album,
-                    title = "No Albums Yet",
-                    message = "Albums appear here once music has been added to your Jellyfin library.",
+                    title = "No albums yet",
+                    message = "This Jellyfin server doesn't have any albums in its music library.",
                     actionTitle = "Refresh",
                     action = { library.loadAlbums(force = true) },
                     modifier = Modifier.align(Alignment.Center)

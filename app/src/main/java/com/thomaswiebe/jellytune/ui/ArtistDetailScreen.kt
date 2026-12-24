@@ -48,6 +48,7 @@ import com.thomaswiebe.jellytune.ui.components.AlbumCard
 import com.thomaswiebe.jellytune.ui.components.ArtworkView
 import com.thomaswiebe.jellytune.ui.components.LoadingStateView
 import com.thomaswiebe.jellytune.ui.components.PrimaryPillButton
+import com.thomaswiebe.jellytune.ui.components.SectionTitle
 import com.thomaswiebe.jellytune.ui.components.SongDivider
 import com.thomaswiebe.jellytune.ui.components.SongListCard
 import com.thomaswiebe.jellytune.ui.components.SongRow
@@ -184,25 +185,11 @@ fun ArtistDetailScreen() {
                 else -> {
                     if (albums.isNotEmpty()) {
                         item(key = "albums-title") {
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    "Albums",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 19.sp
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "${albums.size}",
-                                    color = ThemeColors.textTertiary,
-                                    fontSize = 12.sp
-                                )
-                            }
+                            SectionTitle(
+                                "Albums",
+                                detail = albums.size.toString(),
+                                modifier = Modifier.padding(horizontal = 20.dp)
+                            )
                         }
                         item(key = "albums") {
                             LazyRow(
@@ -227,25 +214,11 @@ fun ArtistDetailScreen() {
 
                     if (songs.isNotEmpty()) {
                         item(key = "songs-title") {
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    "Songs",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 19.sp
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "${songs.size}",
-                                    color = ThemeColors.textTertiary,
-                                    fontSize = 12.sp
-                                )
-                            }
+                            SectionTitle(
+                                "Songs",
+                                detail = songs.size.toString(),
+                                modifier = Modifier.padding(horizontal = 20.dp)
+                            )
                         }
                         item(key = "songs-card") {
                             SongListCard(
@@ -256,8 +229,6 @@ fun ArtistDetailScreen() {
                                         song = song,
                                         artworkUrl = client?.imageURL(song.artworkItemID, 180) ?: "",
                                         isCurrent = queue.getOrNull(index)?.id == song.id,
-                                        showIndex = songIndex + 1,
-                                        qualitySubtitle = AppSettings.shouldShowAudioDetails(context),
                                         onClick = {
                                             if (PlayerController.playFromUser(songs, songIndex)) {
                                                 AppNav.openNowPlaying?.invoke()

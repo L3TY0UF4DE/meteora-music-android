@@ -9,12 +9,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 
 // Brand tokens shared with the iOS and macOS apps.
@@ -56,11 +60,28 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun MeteoraTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = DarkColors,
-        typography = androidx.compose.material3.Typography(),
-        content = content
-    )
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+
+    // Use the iPhone's point width (390 pt) as the reference, just as iOS
+    // lays its screens out across available points. Narrower displays scale
+    // the Compose density and type together; wider displays stay at 1x.
+    // LocalConfiguration is measured with the real system density, so this
+    // cannot feed back into its own scale calculation.
+    val uiScale = (configuration.screenWidthDp / 390f).coerceIn(0.80f, 1f)
+
+    CompositionLocalProvider(
+        LocalDensity provides Density(
+            density = density.density * uiScale,
+            fontScale = density.fontScale
+        )
+    ) {
+        MaterialTheme(
+            colorScheme = DarkColors,
+            typography = androidx.compose.material3.Typography(),
+            content = content
+        )
+    }
 }
 
 /** Static ambient backdrop: deep aubergine gradient plus two soft brand glows. */

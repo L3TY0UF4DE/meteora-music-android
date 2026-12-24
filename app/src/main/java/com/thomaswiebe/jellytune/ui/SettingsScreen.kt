@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.AlertDialog
@@ -38,9 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.imageLoader
@@ -135,7 +139,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         SectionCard("Playback") {
             SettingRow(
                 title = "Open player on play",
-                subtitle = "Show the full player when a track starts.",
+                subtitle = "Jump to Now Playing when a track starts",
                 switch = { isChecked, onCheckedChange ->
                     Switch(
                         checked = isChecked,
@@ -155,7 +159,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             Divider()
             SettingRow(
                 title = "Audio details in lists",
-                subtitle = "Show bitrate and sample rate under tracks.",
+                subtitle = "Bitrate and sample rate under album tracks",
                 switch = { isChecked, onCheckedChange ->
                     Switch(
                         checked = isChecked,
@@ -172,6 +176,27 @@ fun SettingsScreen(onBack: () -> Unit) {
                 },
                 isChecked = audioDetails
             )
+            Divider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Streaming quality",
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "Original file",
+                    color = ThemeColors.textSecondary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp
+                )
+            }
         }
 
         // Library
@@ -201,7 +226,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         fontSize = 14.sp
                     )
                     Text(
-                        "Reload collections already opened.",
+                        "Reload library data from Jellyfin",
                         color = ThemeColors.textSecondary,
                         fontSize = 11.sp
                     )
@@ -237,7 +262,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     )
                     Text(
                         if (cacheCleared) "Cache cleared. Covers download again when needed."
-                        else "Covers are cached in memory and on disk.",
+                        else "Covers reload automatically when needed",
                         color = ThemeColors.textSecondary,
                         fontSize = 11.sp
                     )
@@ -247,61 +272,23 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         // About
         SectionCard("About") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Filled.Storage,
-                    null,
-                    tint = ThemeColors.accentBright,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(11.dp))
-                Column {
-                    Text(
-                        "Server version",
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                    Text(
-                        session?.serverVersion ?: "Unknown",
-                        color = ThemeColors.textSecondary,
-                        fontSize = 12.sp
-                    )
-                }
-            }
+            SettingValueRow(
+                icon = Icons.Filled.Link,
+                title = "Server address",
+                value = session?.serverURL ?: "—"
+            )
             Divider()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Filled.Refresh,
-                    null,
-                    tint = ThemeColors.accentBright,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(11.dp))
-                Column {
-                    Text(
-                        "App version",
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                    Text(
-                        "${JellyfinClient.appVersion} (1)",
-                        color = ThemeColors.textSecondary,
-                        fontSize = 12.sp
-                    )
-                }
-            }
+            SettingValueRow(
+                icon = Icons.Filled.Storage,
+                title = "Server version",
+                value = session?.serverVersion ?: "—"
+            )
+            Divider()
+            SettingValueRow(
+                icon = Icons.Filled.Info,
+                title = "App version",
+                value = "${JellyfinClient.appVersion} (1)"
+            )
         }
 
         // Sign out
@@ -322,16 +309,25 @@ fun SettingsScreen(onBack: () -> Unit) {
             )
         }
 
-        Spacer(Modifier.height(20.dp))
+        Text(
+            "Meteora Music · Made for your Jellyfin library",
+            color = ThemeColors.textTertiary,
+            fontWeight = FontWeight.Medium,
+            fontSize = 11.5.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(6.dp))
     }
 
     if (showSignOutDialog) {
         AlertDialog(
             onDismissRequest = { showSignOutDialog = false },
-            title = { Text("Sign out of Jellyfin?", color = Color.White) },
+            title = { Text("Sign out of ${session?.displayServerName ?: "Jellyfin"}?", color = Color.White) },
             text = {
                 Text(
-                    "Playback stops and the saved credentials are removed from your device.",
+                    "Playback stops and the saved credentials are removed from this device.",
                     color = ThemeColors.textSecondary
                 )
             },
@@ -359,27 +355,57 @@ fun SettingsScreen(onBack: () -> Unit) {
 
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color.White.copy(alpha = 0.05f))
-    ) {
+    Column(Modifier.fillMaxWidth()) {
         Text(
             title.uppercase(),
-            color = ThemeColors.accentBright,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.5.sp,
-            letterSpacing = 1.sp,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+            color = ThemeColors.textTertiary,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp,
+            letterSpacing = 1.2.sp,
+            modifier = Modifier.padding(start = 4.dp)
         )
-        Box(
-            Modifier
+        Spacer(Modifier.height(10.dp))
+        Column(
+            modifier = Modifier
                 .fillMaxWidth()
-                .height(1.dp)
-                .background(ThemeColors.hairline)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color.White.copy(alpha = 0.05f))
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SettingValueRow(icon: ImageVector, title: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            null,
+            tint = ThemeColors.accentBright,
+            modifier = Modifier.size(18.dp)
         )
-        content()
+        Spacer(Modifier.width(12.dp))
+        Text(
+            title,
+            color = Color.White,
+            fontWeight = FontWeight.Medium,
+            fontSize = 15.sp
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            value,
+            color = ThemeColors.textSecondary,
+            fontWeight = FontWeight.Medium,
+            fontSize = 13.5.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -401,13 +427,14 @@ private fun SettingRow(
             Text(
                 title,
                 color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp
+                fontWeight = FontWeight.Medium,
+                fontSize = 15.sp
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 subtitle,
                 color = ThemeColors.textSecondary,
-                fontSize = 11.sp
+                fontSize = 12.sp
             )
         }
         switch(checked) { checked = it }

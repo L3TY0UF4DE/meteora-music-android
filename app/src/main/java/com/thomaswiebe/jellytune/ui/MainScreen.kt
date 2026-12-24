@@ -1,6 +1,7 @@
 package com.thomaswiebe.jellytune.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -161,24 +163,45 @@ fun MainScreen() {
                 MiniPlayer(onOpen = { navController.navigate(Routes.NOW_PLAYING) })
             }
             if (showBottomBar) {
-                NavigationBar(
-                    containerColor = ThemeColors.surface,
-                    contentColor = Color.White
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(30.dp))
+                        .background(ThemeColors.surface.copy(alpha = 0.94f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(30.dp))
+                        .padding(4.dp)
                 ) {
-                    Tab.entries.forEachIndexed { index, tab ->
-                        NavigationBarItem(
-                            selected = selectedTabIndex == index,
-                            onClick = { selectedTabIndex = index },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label, fontSize = 11.sp) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color.White,
-                                selectedTextColor = Color.White,
-                                indicatorColor = ThemeColors.accent,
-                                unselectedIconColor = ThemeColors.textSecondary,
-                                unselectedTextColor = ThemeColors.textSecondary
-                            )
-                        )
+                    Row(Modifier.fillMaxWidth()) {
+                        Tab.entries.forEachIndexed { index, tab ->
+                            val selected = selectedTabIndex == index
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(
+                                        if (selected) ThemeColors.accent.copy(alpha = 0.28f)
+                                        else Color.Transparent
+                                    )
+                                    .clickable { selectedTabIndex = index }
+                                    .padding(vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    tab.icon,
+                                    contentDescription = tab.label,
+                                    tint = if (selected) Color.White else ThemeColors.textSecondary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    tab.label,
+                                    color = if (selected) Color.White else ThemeColors.textSecondary,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -245,71 +268,101 @@ private fun MiniPlayer(onOpen: () -> Unit) {
     val queue by PlayerController.queue.collectAsState()
     val index by PlayerController.index.collectAsState()
     val isPlaying by PlayerController.isPlaying.collectAsState()
+    val isBuffering by PlayerController.isBuffering.collectAsState()
     val position by PlayerController.position.collectAsState()
     val duration by PlayerController.duration.collectAsState()
     val item = queue.getOrNull(index) ?: return
 
     val client = SessionStore.instance?.client()
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFF17102B), Color(0xFF0D0A1A))
-                )
-            )
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onOpen)
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .clip(RoundedCornerShape(18.dp))
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(Color(0xFF2D204A), Color(0xFF141124))
+                    )
+                )
+                .border(0.8.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
         ) {
-            ArtworkView(
-                url = client?.imageURL(item.artworkItemID, 180),
-                modifier = Modifier.size(42.dp),
-                cornerRadius = 8
-            )
-            Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    item.name,
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    item.artistLine ?: "Unknown artist",
-                    color = ThemeColors.textSecondary,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            IconButton(onClick = { PlayerController.togglePlayPause() }) {
-                Icon(
-                    if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (isPlaying) "Pause" else "Play",
-                    tint = Color.White
-                )
-            }
-            IconButton(
-                onClick = { PlayerController.next() },
-                enabled = PlayerController.hasNext
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpen)
+                    .padding(start = 12.dp, end = 5.dp, top = 9.dp, bottom = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    Icons.Filled.SkipNext,
-                    contentDescription = "Next track",
-                    tint = Color.White.copy(alpha = if (PlayerController.hasNext) 0.9f else 0.3f)
+                ArtworkView(
+                    url = client?.imageURL(item.artworkItemID, 180),
+                    modifier = Modifier.size(42.dp),
+                    cornerRadius = 10
                 )
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        item.name,
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        item.artistLine ?: "Unknown artist",
+                        color = Color.White.copy(alpha = 0.56f),
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clickable { PlayerController.togglePlayPause() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isBuffering) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    } else {
+                        Icon(
+                            if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clickable(enabled = PlayerController.hasNext) { PlayerController.next() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.SkipNext,
+                        contentDescription = "Next track",
+                        tint = Color.White.copy(alpha = if (PlayerController.hasNext) 0.88f else 0.28f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
+            val progress = if (duration > 0) (position / duration).toFloat() else 0f
+            MiniPlayerProgressBar(
+                progress = progress,
+                modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 5.dp)
+            )
         }
-        val progress = if (duration > 0) (position / duration).toFloat() else 0f
-        MiniPlayerProgressBar(progress = progress)
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,14 +56,21 @@ fun ArtistsScreen(onOpenArtist: (MediaItem) -> Unit) {
     val counts = library.albumCountsByArtist()
 
     Column(Modifier.fillMaxSize()) {
+        Text(
+            "Artists",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 28.sp,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Filled.Person,
+                Icons.Filled.Mic,
                 null,
                 tint = ThemeColors.accentBright,
                 modifier = Modifier.width(18.dp)
@@ -70,10 +79,10 @@ fun ArtistsScreen(onOpenArtist: (MediaItem) -> Unit) {
             Text(
                 when (state) {
                     LoadState.Loaded ->
-                        if (artists.size == 1) "1 artist in your library"
-                        else "${artists.size} artists in your library"
+                        if (artists.size == 1) "1 artist"
+                        else "${artists.size} artists"
                     LoadState.Loading -> "Loading artists…"
-                    else -> "Artists in your library"
+                    else -> "Artists"
                 },
                 color = ThemeColors.textSecondary,
                 fontWeight = FontWeight.Medium,
@@ -83,8 +92,8 @@ fun ArtistsScreen(onOpenArtist: (MediaItem) -> Unit) {
 
         when {
             artists.isNotEmpty() -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 150.dp),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 30.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -100,13 +109,13 @@ fun ArtistsScreen(onOpenArtist: (MediaItem) -> Unit) {
             }
 
             state is LoadState.Loading -> Box(Modifier.fillMaxSize()) {
-                LoadingStateView("Fetching your artists…", Modifier.align(Alignment.Center))
+                LoadingStateView("Loading artists…", Modifier.align(Alignment.Center))
             }
 
             state is LoadState.Failed -> Box(Modifier.fillMaxSize().padding(20.dp)) {
                 StateView(
                     symbol = Icons.Filled.Warning,
-                    title = "Couldn't Load Artists",
+                    title = "Can't Load Artists",
                     message = (state as LoadState.Failed).message,
                     actionTitle = "Try Again",
                     action = { library.loadArtists(force = true) },
@@ -117,10 +126,8 @@ fun ArtistsScreen(onOpenArtist: (MediaItem) -> Unit) {
             else -> Box(Modifier.fillMaxSize().padding(20.dp)) {
                 StateView(
                     symbol = Icons.Filled.Person,
-                    title = "No Artists Yet",
-                    message = "Artists appear here once music has been added to your Jellyfin library.",
-                    actionTitle = "Refresh",
-                    action = { library.loadArtists(force = true) },
+                    title = "No artists yet",
+                    message = "No artists were found in your Jellyfin library.",
                     modifier = Modifier.align(Alignment.Center)
                 )
             }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -40,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,6 +81,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
     val client = remember { SessionStore.instance?.client() }
 
     var showLyrics by remember { mutableStateOf(false) }
+    var lyricsSubtitle by remember { mutableStateOf<String?>(null) }
 
     if (track == null) {
         Box(
@@ -125,7 +128,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             TopBar(
                 showLyrics = showLyrics,
-                lyricsSubtitle = null,
+                lyricsSubtitle = lyricsSubtitle,
                 onBack = onBack
             )
 
@@ -133,6 +136,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                 LyricsLayout(
                     track = track,
                     client = client,
+                    onLyricsSubtitle = { lyricsSubtitle = it },
                     modifier = Modifier.weight(1f)
                 )
                 Scrubber(
@@ -192,7 +196,7 @@ private fun TopBar(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
+                Icons.Filled.KeyboardArrowDown,
                 contentDescription = "Back",
                 tint = Color.White.copy(alpha = 0.92f),
                 modifier = Modifier.size(18.dp)
@@ -267,7 +271,7 @@ private fun PlayerLayout(
                 color = Color.White.copy(alpha = 0.62f),
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -439,6 +443,7 @@ private fun IconButtonCircle(
     Box(
         modifier = Modifier
             .size(size)
+            .alpha(if (enabled) 1f else 0.28f)
             .clip(CircleShape)
             .then(
                 if (enabled) Modifier.clickable(onClick = onClick)
@@ -461,6 +466,7 @@ private fun IconButtonCircle(
 private fun LyricsLayout(
     track: MediaItem,
     client: com.thomaswiebe.jellytune.data.JellyfinClient?,
+    onLyricsSubtitle: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var state by remember(track.id) { mutableStateOf<LyricsResult>(LyricsResult.NotFound) }
@@ -476,6 +482,18 @@ private fun LyricsLayout(
         loading = true
         state = LyricsCache.result(track, client)
         loading = false
+    }
+
+    LaunchedEffect(loading, state) {
+        val current = state
+        onLyricsSubtitle(
+            when {
+                loading -> "Jellyfin lyrics"
+                current is LyricsResult.Found && current.document.isSynced -> "Live synced lyrics"
+                current is LyricsResult.Found -> "Plain text"
+                else -> "Jellyfin lyrics"
+            }
+        )
     }
 
     Column(modifier.fillMaxWidth()) {
@@ -500,7 +518,7 @@ private fun LyricsLayout(
                 color = Color.White.copy(alpha = 0.58f),
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
