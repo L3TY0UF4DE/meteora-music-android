@@ -1,0 +1,152 @@
+package com.thomaswiebe.jellytune
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.os.IBinder
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.core.content.ContextCompat
+import com.thomaswiebe.jellytune.core.LibraryStore
+import com.thomaswiebe.jellytune.core.SessionStore
+import com.thomaswiebe.jellytune.data.JellyfinClient
+import com.thomaswiebe.jellytune.player.PlayerService
+import com.thomaswiebe.jellytune.ui.LoginScreen
+import com.thomaswiebe.jellytune.ui.MainScreen
+import com.thomaswiebe.jellytune.ui.theme.MeteoraTheme
+import com.thomaswiebe.jellytune.ui.theme.ThemeColors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private val serviceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            // PlayerController attaches to the service itself in onCreate;
+            // binding here keeps it alive while the UI is open.
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) = Unit
+    }
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
+
+        SessionStore.init(applicationContext)
+        bindService(
+            Intent(this, PlayerService::class.java),
+            serviceConnection,
+            Context.BIND_AUTO_CREATE
+        )
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        setContent {
+            MeteoraTheme {
+                AppRoot(debugLogin = debugLoginRequest(intent))
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        unbindService(serviceConnection)
+        super.onDestroy()
+    }
+
+    data class DebugLogin(val server: String, val user: String, val pass: String)
+
+    /** Debug-only auto-login via intent extras, matching the iOS METEORA_* env. */
+    private fun debugLoginRequest(intent: Intent?): DebugLogin? {
+        if (!BuildConfig.DEBUG) return null
+        val server = intent?.getStringExtra("server") ?: return null
+        val user = intent?.getStringExtra("user") ?: return null
+        val pass = intent?.getStringExtra("pass") ?: return null
+        return DebugLogin(server, user, pass)
+    }
+}
+
+@Composable
+fun AppRoot(debugLogin: MainActivity.DebugLogin?) {
+    val sessionStore = SessionStore.instance ?: return
+    val session by sessionStore.session.collectAsState()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ThemeColors.background)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
+            val currentSession = session
+            if (currentSession != null) {
+                // A persisted session skips the sign-in callback, so make sure the
+                // library store for this user exists before the main UI composes.
+                val client = remember(currentSession) {
+                    JellyfinClient(
+                        baseURL = currentSession.serverURL,
+                        token = currentSession.accessToken,
+                        deviceID = currentSession.deviceID
+                    )
+                }
+                val current = LibraryStore.instance
+                if (current == null || current.userID != currentSession.userID) {
+                    LibraryStore.create(client, currentSession.userID)
+                }
+                MainScreen()
+            } else {
+                LoginScreen(
+                    debugLogin = debugLogin,
+                    onSignedIn = { newSession ->
+                        sessionStore.signIn(newSession)
+                        LibraryStore.reset()
+                        val client = JellyfinClient(
+                            baseURL = newSession.serverURL,
+                            token = newSession.accessToken,
+                            deviceID = newSession.deviceID
+                        )
+                        LibraryStore.create(client, newSession.userID)
+                    }
+                )
+            }
+        }
+    }
+}

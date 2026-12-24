@@ -1,0 +1,297 @@
+package com.thomaswiebe.jellytune.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.thomaswiebe.jellytune.core.LibraryStore
+import com.thomaswiebe.jellytune.core.SessionStore
+import com.thomaswiebe.jellytune.player.PlayerController
+import com.thomaswiebe.jellytune.ui.components.ArtworkView
+import com.thomaswiebe.jellytune.ui.components.MiniPlayerProgressBar
+import com.thomaswiebe.jellytune.ui.theme.AppBackground
+import com.thomaswiebe.jellytune.ui.theme.ThemeColors
+
+private enum class Tab(val label: String, val icon: ImageVector) {
+    HOME("Home", Icons.Filled.Home),
+    ALBUMS("Albums", Icons.Filled.Album),
+    SEARCH("Search", Icons.Filled.Search),
+    ARTISTS("Artists", Icons.Filled.Person),
+    SONGS("Songs", Icons.Filled.LibraryMusic)
+}
+
+@Composable
+fun MainScreen() {
+    val navController = rememberNavController()
+    val library = LibraryStore.instance
+    val sessionStore = SessionStore.instance
+    if (library == null || sessionStore == null) return
+
+    val client = remember { sessionStore.client() }
+    if (client == null) return
+
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route
+
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    val showBottomBar = currentRoute == Routes.MAIN
+
+    SideEffect {
+        AppNav.openAlbum = { album ->
+            AppNav.selectedAlbum = album
+            navController.navigate(Routes.ALBUM_DETAIL)
+        }
+        AppNav.openNowPlaying = {
+            navController.navigate(Routes.NOW_PLAYING)
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AppBackground()
+
+        Column(Modifier.fillMaxSize()) {
+            NavHost(
+                navController = navController,
+                startDestination = Routes.MAIN,
+                modifier = Modifier.weight(1f)
+            ) {
+                composable(Routes.MAIN) {
+                    TabHost(
+                        selectedTab = selectedTabIndex,
+                        onSelectTab = { selectedTabIndex = it },
+                        onOpenAlbum = { album ->
+                            AppNav.selectedAlbum = album
+                            navController.navigate(Routes.ALBUM_DETAIL)
+                        },
+                        onOpenArtist = { artist ->
+                            AppNav.selectedArtist = artist
+                            navController.navigate(Routes.ARTIST_DETAIL)
+                        },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onOpenNowPlaying = { navController.navigate(Routes.NOW_PLAYING) }
+                    )
+                }
+                composable(Routes.ALBUM_DETAIL) {
+                    DetailScaffold(title = AppNav.selectedAlbum?.name.orEmpty(), onBack = { navController.popBackStack() }) {
+                        AlbumDetailScreen()
+                    }
+                }
+                composable(Routes.ARTIST_DETAIL) {
+                    DetailScaffold(title = AppNav.selectedArtist?.name.orEmpty(), onBack = { navController.popBackStack() }) {
+                        ArtistDetailScreen()
+                    }
+                }
+                composable(Routes.NOW_PLAYING) {
+                    NowPlayingScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.SETTINGS) {
+                    DetailScaffold(title = "Settings", onBack = { navController.popBackStack() }) {
+                        SettingsScreen(onBack = { navController.popBackStack() })
+                    }
+                }
+            }
+
+            if (currentRoute != Routes.NOW_PLAYING) {
+                MiniPlayer(onOpen = { navController.navigate(Routes.NOW_PLAYING) })
+            }
+            if (showBottomBar) {
+                NavigationBar(
+                    containerColor = ThemeColors.surface,
+                    contentColor = Color.White
+                ) {
+                    Tab.entries.forEachIndexed { index, tab ->
+                        NavigationBarItem(
+                            selected = selectedTabIndex == index,
+                            onClick = { selectedTabIndex = index },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label, fontSize = 11.sp) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Color.White,
+                                selectedTextColor = Color.White,
+                                indicatorColor = ThemeColors.accent,
+                                unselectedIconColor = ThemeColors.textSecondary,
+                                unselectedTextColor = ThemeColors.textSecondary
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabHost(
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit,
+    onOpenAlbum: (com.thomaswiebe.jellytune.data.MediaItem) -> Unit,
+    onOpenArtist: (com.thomaswiebe.jellytune.data.MediaItem) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenNowPlaying: () -> Unit
+) {
+    when (Tab.entries[selectedTab]) {
+        Tab.HOME -> HomeScreen(
+            onSelectTab = onSelectTab,
+            onOpenAlbum = onOpenAlbum,
+            onOpenArtist = onOpenArtist,
+            onOpenSettings = onOpenSettings
+        )
+        Tab.ALBUMS -> AlbumsScreen(onOpenAlbum = onOpenAlbum)
+        Tab.SEARCH -> SearchScreen(onOpenAlbum = onOpenAlbum, onOpenArtist = onOpenArtist)
+        Tab.ARTISTS -> ArtistsScreen(onOpenArtist = onOpenArtist)
+        Tab.SONGS -> SongsScreen()
+    }
+}
+
+@Composable
+private fun DetailScaffold(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color.White
+                )
+            }
+            Text(
+                title,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Box(Modifier.weight(1f)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayer(onOpen: () -> Unit) {
+    val queue by PlayerController.queue.collectAsState()
+    val index by PlayerController.index.collectAsState()
+    val isPlaying by PlayerController.isPlaying.collectAsState()
+    val position by PlayerController.position.collectAsState()
+    val duration by PlayerController.duration.collectAsState()
+    val item = queue.getOrNull(index) ?: return
+
+    val client = SessionStore.instance?.client()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF17102B), Color(0xFF0D0A1A))
+                )
+            )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpen)
+                .padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ArtworkView(
+                url = client?.imageURL(item.artworkItemID, 180),
+                modifier = Modifier.size(42.dp),
+                cornerRadius = 8
+            )
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    item.name,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    item.artistLine ?: "Unknown artist",
+                    color = ThemeColors.textSecondary,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = { PlayerController.togglePlayPause() }) {
+                Icon(
+                    if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    tint = Color.White
+                )
+            }
+            IconButton(
+                onClick = { PlayerController.next() },
+                enabled = PlayerController.hasNext
+            ) {
+                Icon(
+                    Icons.Filled.SkipNext,
+                    contentDescription = "Next track",
+                    tint = Color.White.copy(alpha = if (PlayerController.hasNext) 0.9f else 0.3f)
+                )
+            }
+        }
+        val progress = if (duration > 0) (position / duration).toFloat() else 0f
+        MiniPlayerProgressBar(progress = progress)
+    }
+}

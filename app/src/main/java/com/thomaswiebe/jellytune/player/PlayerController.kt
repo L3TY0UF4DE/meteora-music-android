@@ -1,0 +1,124 @@
+package com.thomaswiebe.jellytune.player
+
+import com.thomaswiebe.jellytune.core.AppSettings
+import com.thomaswiebe.jellytune.data.MediaItem
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Single source of truth for playback state, observed by the mini player, the
+ * Now Playing screen and the media notification. Commands delegate to the
+ * bound [PlayerService], so state survives the UI being recreated.
+ */
+object PlayerController {
+    private val _queue = MutableStateFlow<List<MediaItem>>(emptyList())
+    val queue: StateFlow<List<MediaItem>> = _queue.asStateFlow()
+
+    private val _index = MutableStateFlow(0)
+    val index: StateFlow<Int> = _index.asStateFlow()
+
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
+
+    private val _isBuffering = MutableStateFlow(false)
+    val isBuffering: StateFlow<Boolean> = _isBuffering.asStateFlow()
+
+    private val _position = MutableStateFlow(0.0)
+    val position: StateFlow<Double> = _position.asStateFlow()
+
+    private val _duration = MutableStateFlow(0.0)
+    val duration: StateFlow<Double> = _duration.asStateFlow()
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    @Volatile
+    var service: PlayerService? = null
+        private set
+
+    val currentItem: MediaItem?
+        get() = _queue.value.getOrNull(_index.value)
+
+    val hasNext: Boolean
+        get() = _index.value + 1 < _queue.value.size
+
+    val hasPrevious: Boolean
+        get() = _index.value > 0
+
+    val progress: Float
+        get() {
+            val d = _duration.value
+            if (d <= 0) return 0f
+            return (_position.value / d).toFloat().coerceIn(0f, 1f)
+        }
+
+    fun attach(service: PlayerService) {
+        this.service = service
+    }
+
+    fun detach(service: PlayerService) {
+        if (this.service === service) this.service = null
+    }
+
+    fun setQueue(items: List<MediaItem>, index: Int) {
+        _queue.value = items
+        _index.value = index
+    }
+
+    fun setPlayback(isPlaying: Boolean, isBuffering: Boolean) {
+        _isPlaying.value = isPlaying
+        _isBuffering.value = isBuffering
+    }
+
+    fun setPosition(seconds: Double) {
+        _position.value = seconds
+    }
+
+    fun setDuration(seconds: Double) {
+        _duration.value = seconds
+    }
+
+    fun setError(message: String?) {
+        _errorMessage.value = message
+    }
+
+    fun reset() {
+        _queue.value = emptyList()
+        _index.value = 0
+        _isPlaying.value = false
+        _isBuffering.value = false
+        _position.value = 0.0
+        _duration.value = 0.0
+        _errorMessage.value = null
+    }
+
+    // MARK: - Commands (mirror the iOS AudioPlayer API)
+
+    /** Starts user-selected items; returns whether the UI should open the
+     *  full player: only when playback was idle and the preference is on. */
+    fun playFromUser(items: List<MediaItem>, startingAt: Int): Boolean {
+        if (items.isEmpty()) return false
+        val wasIdle = currentItem == null
+        service?.play(items, startingAt)
+        return wasIdle && AppSettings.shouldAutoOpenPlayer(service?.applicationContext ?: return false)
+    }
+
+    fun togglePlayPause() = service?.togglePlayPause()
+
+    fun next() = service?.next()
+
+    fun previous() = service?.previous()
+
+    fun seek(to: Double) = service?.seek(to)
+
+    fun jumpToQueueIndex(target: Int) = service?.jumpToQueueIndex(target)
+
+    fun retryCurrentTrack() = service?.retryCurrentTrack()
+
+    fun stop() = service?.stop()
+
+    fun dismissError() {
+        _errorMessage.value = null
+    }
+}
