@@ -17,6 +17,7 @@ iPhone, Mac and Linux versions live in their own repositories.
   audio detail, Artists grid and artist pages, Songs with A–Z sections, a
   debounced Search tab, Settings with the same toggles and sign out, and a
   full-screen Now Playing page.
+- **Music library switcher:** the Layers button next to Settings on Home lists the server's music libraries (Jellyfin views); the chosen library is remembered per account + server and scopes albums, artists, songs, recent albums and Search.
 - **Now Playing:** artwork-tinted ambient background, large artwork, song /
   artist / album, scrubber with elapsed and negative remaining time, an Audio
   Quality card (codec · sample rate; bitrate · bit depth · channels),

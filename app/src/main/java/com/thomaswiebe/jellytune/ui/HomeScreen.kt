@@ -22,12 +22,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -35,6 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +78,11 @@ fun HomeScreen(
     val recentState by library.recentAlbumsState.collectAsState()
     val refreshError by library.refreshError.collectAsState()
     val session by sessionStore.session.collectAsState()
+    val libraries by library.libraries.collectAsState()
+    val selectedLibraryID by library.selectedLibraryID.collectAsState()
+    val librariesState by library.librariesState.collectAsState()
+    val selectedLibrary = libraries.firstOrNull { it.id == selectedLibraryID }
+    var showLibraryMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { library.loadRecentAlbums() }
 
@@ -120,6 +131,68 @@ fun HomeScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
+                    Box {
+                        IconButton(onClick = { showLibraryMenu = true }) {
+                            Icon(
+                                Icons.Filled.Layers,
+                                contentDescription = "Switch library",
+                                tint = Color.White.copy(alpha = 0.85f)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showLibraryMenu,
+                            onDismissRequest = { showLibraryMenu = false }
+                        ) {
+                            Text(
+                                "Switch Library",
+                                color = ThemeColors.textTertiary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                            if (libraries.isEmpty()) {
+                                if (librariesState is LoadState.Failed) {
+                                    DropdownMenuItem(
+                                        text = { Text("Couldn't load libraries · Tap to retry") },
+                                        onClick = {
+                                            showLibraryMenu = false
+                                            library.loadLibraries()
+                                        }
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text("No music libraries found") },
+                                        onClick = {},
+                                        enabled = false
+                                    )
+                                }
+                            } else {
+                                libraries.forEach { item ->
+                                    val isCurrent = item.id == selectedLibraryID
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                item.name,
+                                                color = if (isCurrent) ThemeColors.accentBright else Color.White,
+                                                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                if (isCurrent) Icons.Filled.Check else Icons.Filled.LibraryMusic,
+                                                contentDescription = null,
+                                                tint = if (isCurrent) ThemeColors.accentBright else ThemeColors.textSecondary
+                                            )
+                                        },
+                                        onClick = {
+                                            showLibraryMenu = false
+                                            if (!isCurrent) library.selectLibrary(item.id)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             Icons.Filled.Settings,
@@ -129,7 +202,7 @@ fun HomeScreen(
                     }
                 }
                 Text(
-                    "Here's what's new in your library.",
+                    "Here's what's new in ${selectedLibrary?.name ?: "your library"}.",
                     color = Color.White.copy(alpha = 0.68f),
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp
@@ -163,7 +236,7 @@ fun HomeScreen(
                     }
                     if (recentState == LoadState.Loaded && recentAlbums.isNotEmpty()) {
                         Text(
-                            "${recentAlbums.size} new albums",
+                            "${recentAlbums.size} new " + if (recentAlbums.size == 1) "album" else "albums",
                             color = Color.White.copy(alpha = 0.74f),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.5.sp,

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -105,6 +106,7 @@ class MainActivity : ComponentActivity() {
 fun AppRoot(debugLogin: MainActivity.DebugLogin?) {
     val sessionStore = SessionStore.instance ?: return
     val session by sessionStore.session.collectAsState()
+    val appContext = LocalContext.current.applicationContext
 
     Box(
         modifier = Modifier
@@ -129,7 +131,7 @@ fun AppRoot(debugLogin: MainActivity.DebugLogin?) {
                 }
                 val current = LibraryStore.instance
                 if (current == null || current.userID != currentSession.userID) {
-                    LibraryStore.create(client, currentSession.userID)
+                    LibraryStore.create(client, currentSession.userID, appContext)
                 }
                 MainScreen()
             } else {
@@ -143,7 +145,7 @@ fun AppRoot(debugLogin: MainActivity.DebugLogin?) {
                             token = newSession.accessToken,
                             deviceID = newSession.deviceID
                         )
-                        LibraryStore.create(client, newSession.userID)
+                        LibraryStore.create(client, newSession.userID, appContext)
                     }
                 )
             }

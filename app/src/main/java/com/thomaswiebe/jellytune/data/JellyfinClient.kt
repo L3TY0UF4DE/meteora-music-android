@@ -139,32 +139,39 @@ class JellyfinClient(
     suspend fun serverInfo(): PublicServerInfo =
         get("System/Info/Public")
 
-    suspend fun albums(userID: String): List<MediaItem> =
-        allItems(userID, "MusicAlbum", "SortName", "ProductionYear,AlbumArtist")
+    /** The user's libraries (Jellyfin "views"). Filter with [JellyfinLibrary.isMusic]. */
+    suspend fun libraries(userID: String): List<JellyfinLibrary> =
+        get<UserViewsResponse>("Users/$userID/Views").items
 
-    suspend fun recentAlbums(userID: String, limit: Int = 12): List<MediaItem> {
-        val result: ItemQueryResult = get(
-            "Items",
-            listOf(
-                "userId" to userID,
-                "IncludeItemTypes" to "MusicAlbum",
-                "Recursive" to "true",
-                "SortBy" to "DateCreated,SortName",
-                "SortOrder" to "Descending",
-                "Fields" to "ProductionYear,AlbumArtist",
-                "ImageTypeLimit" to "1",
-                "EnableImageTypes" to "Primary",
-                "Limit" to limit.toString()
-            )
+    suspend fun albums(userID: String, libraryID: String? = null): List<MediaItem> =
+        allItems(userID, "MusicAlbum", "SortName", "ProductionYear,AlbumArtist", libraryID)
+
+    suspend fun recentAlbums(
+        userID: String,
+        limit: Int = 12,
+        libraryID: String? = null
+    ): List<MediaItem> {
+        val query = mutableListOf(
+            "userId" to userID,
+            "IncludeItemTypes" to "MusicAlbum",
+            "Recursive" to "true",
+            "SortBy" to "DateCreated,SortName",
+            "SortOrder" to "Descending",
+            "Fields" to "ProductionYear,AlbumArtist",
+            "ImageTypeLimit" to "1",
+            "EnableImageTypes" to "Primary",
+            "Limit" to limit.toString()
         )
+        if (!libraryID.isNullOrEmpty()) query += "ParentId" to libraryID
+        val result: ItemQueryResult = get("Items", query)
         return result.items
     }
 
-    suspend fun artists(userID: String): List<MediaItem> =
-        allItems(userID, "MusicArtist", "SortName", null)
+    suspend fun artists(userID: String, libraryID: String? = null): List<MediaItem> =
+        allItems(userID, "MusicArtist", "SortName", null, libraryID)
 
-    suspend fun songs(userID: String): List<MediaItem> =
-        allItems(userID, "Audio", "SortName", "MediaSources,MediaStreams,AlbumArtist,ProductionYear")
+    suspend fun songs(userID: String, libraryID: String? = null): List<MediaItem> =
+        allItems(userID, "Audio", "SortName", "MediaSources,MediaStreams,AlbumArtist,ProductionYear", libraryID)
 
     suspend fun tracks(albumID: String, userID: String): List<MediaItem> {
         val result: ItemQueryResult = get(
@@ -192,15 +199,15 @@ class JellyfinClient(
         }
     }
 
-    suspend fun search(term: String, userID: String): SearchResults = coroutineScope {
+    suspend fun search(term: String, userID: String, libraryID: String? = null): SearchResults = coroutineScope {
         val artistsDeferred = async {
-            searchItems(term, userID, "MusicArtist", null, 8)
+            searchItems(term, userID, "MusicArtist", null, 8, libraryID)
         }
         val albumsDeferred = async {
-            searchItems(term, userID, "MusicAlbum", "ProductionYear,AlbumArtist", 12)
+            searchItems(term, userID, "MusicAlbum", "ProductionYear,AlbumArtist", 12, libraryID)
         }
         val songsDeferred = async {
-            searchItems(term, userID, "Audio", "MediaSources,MediaStreams,AlbumArtist,ProductionYear", 20)
+            searchItems(term, userID, "Audio", "MediaSources,MediaStreams,AlbumArtist,ProductionYear", 20, libraryID)
         }
         SearchResults(
             artists = artistsDeferred.await(),
@@ -214,7 +221,8 @@ class JellyfinClient(
         userID: String,
         types: String,
         fields: String?,
-        limit: Int
+        limit: Int,
+        libraryID: String? = null
     ): List<MediaItem> {
         val query = mutableListOf(
             "userId" to userID,
@@ -228,6 +236,7 @@ class JellyfinClient(
             "Limit" to limit.toString()
         )
         if (fields != null) query += "Fields" to fields
+        if (!libraryID.isNullOrEmpty()) query += "ParentId" to libraryID
         val result: ItemQueryResult = get("Items", query)
         return result.items
     }
@@ -236,7 +245,8 @@ class JellyfinClient(
         userID: String,
         types: String,
         sortBy: String,
-        fields: String?
+        fields: String?,
+        libraryID: String? = null
     ): List<MediaItem> {
         val pageSize = 500
         val items = mutableListOf<MediaItem>()
@@ -253,6 +263,7 @@ class JellyfinClient(
                 "Limit" to pageSize.toString()
             )
             if (fields != null) query += "Fields" to fields
+            if (!libraryID.isNullOrEmpty()) query += "ParentId" to libraryID
             val result: ItemQueryResult = get("Items", query)
             if (result.items.isEmpty()) break
             items += result.items

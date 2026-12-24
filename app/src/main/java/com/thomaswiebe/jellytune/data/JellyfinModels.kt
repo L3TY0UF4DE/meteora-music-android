@@ -38,6 +38,25 @@ data class PublicServerInfo(
     @SerialName("Version") val version: String? = null
 )
 
+
+/// One of the account's Jellyfin views (a library). The music-only app keeps
+/// entries whose collectionType is "music".
+@Serializable
+data class JellyfinLibrary(
+    @SerialName("Id") val id: String,
+    @SerialName("Name") val name: String,
+    @SerialName("CollectionType") val collectionType: String? = null,
+    @SerialName("Type") val type: String? = null
+) {
+    val isMusic: Boolean
+        get() = collectionType?.equals("music", ignoreCase = true) == true
+}
+
+@Serializable
+data class UserViewsResponse(
+    @SerialName("Items") val items: List<JellyfinLibrary> = emptyList()
+)
+
 // MARK: - Media items
 
 @Serializable

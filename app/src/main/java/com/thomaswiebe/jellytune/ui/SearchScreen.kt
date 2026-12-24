@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thomaswiebe.jellytune.core.SessionStore
+import com.thomaswiebe.jellytune.core.LibraryStore
 import com.thomaswiebe.jellytune.data.MediaItem
 import com.thomaswiebe.jellytune.data.SearchResults
 import com.thomaswiebe.jellytune.player.PlayerController
@@ -59,7 +60,9 @@ fun SearchScreen(
     onOpenArtist: (MediaItem) -> Unit
 ) {
     val sessionStore = SessionStore.instance ?: return
+    val library = LibraryStore.instance ?: return
     val client = remember { sessionStore.client() }
+    val selectedLibraryID by library.selectedLibraryID.collectAsState()
 
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(SearchResults()) }
@@ -70,7 +73,7 @@ fun SearchScreen(
 
     val trimmed = query.trim()
 
-    LaunchedEffect(trimmed, retryNonce) {
+    LaunchedEffect(trimmed, retryNonce, selectedLibraryID) {
         if (trimmed.length < 2) {
             results = SearchResults()
             isSearching = false
@@ -85,7 +88,7 @@ fun SearchScreen(
         results = SearchResults()
         try {
             delay(280)
-            val found = client?.search(trimmed, userID) ?: SearchResults()
+            val found = client?.search(trimmed, userID, selectedLibraryID) ?: SearchResults()
             results = found
             hasSearched = true
             isSearching = false

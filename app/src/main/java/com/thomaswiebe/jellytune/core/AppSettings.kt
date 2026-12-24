@@ -25,4 +25,23 @@ object AppSettings {
     fun setShowAudioDetails(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_SHOW_AUDIO_DETAILS, value).apply()
     }
+
+    // Selected music library, scoped to the signed-in account and server.
+    private fun librarySelectionKey(userID: String, serverURL: String): String =
+        "meteora.selectedLibrary.$userID@$serverURL"
+
+    fun selectedLibrary(context: Context, userID: String, serverURL: String): String? =
+        prefs(context).getString(librarySelectionKey(userID, serverURL), null)
+
+    fun setSelectedLibrary(
+        context: Context,
+        userID: String,
+        serverURL: String,
+        libraryID: String?
+    ) {
+        val edit = prefs(context).edit()
+        val key = librarySelectionKey(userID, serverURL)
+        if (libraryID == null) edit.remove(key) else edit.putString(key, libraryID)
+        edit.apply()
+    }
 }

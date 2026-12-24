@@ -30,6 +30,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,9 +54,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.thomaswiebe.jellytune.core.LibraryStore
+import com.thomaswiebe.jellytune.core.LoadState
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.player.PlayerController
 import com.thomaswiebe.jellytune.ui.components.ArtworkView
+import com.thomaswiebe.jellytune.ui.components.LoadingStateView
 import com.thomaswiebe.jellytune.ui.components.MiniPlayerProgressBar
 import com.thomaswiebe.jellytune.ui.theme.AppBackground
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
@@ -77,6 +80,21 @@ fun MainScreen() {
 
     val client = remember { sessionStore.client() }
     if (client == null) return
+
+    // Load the server's music libraries before any tab issues its first query,
+    // so the persisted/default library is applied from the very first request.
+    val librariesState by library.librariesState.collectAsState()
+    LaunchedEffect(library) { library.loadLibraries() }
+    if (librariesState is LoadState.Idle || librariesState is LoadState.Loading) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            AppBackground()
+            LoadingStateView("Loading your libraries…")
+        }
+        return
+    }
 
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
