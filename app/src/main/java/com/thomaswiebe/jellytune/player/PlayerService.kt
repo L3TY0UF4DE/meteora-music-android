@@ -139,6 +139,10 @@ class PlayerService : Service() {
         override fun onSeekTo(pos: Long) {
             seek(pos / 1000.0)
         }
+
+        override fun onStop() {
+            stop()
+        }
     }
 
     // MARK: - Lifecycle
@@ -152,6 +156,11 @@ class PlayerService : Service() {
         createChannel()
         val session = MediaSessionCompat(this, "MeteoraMusic")
         session.setCallback(sessionCallback)
+        @Suppress("DEPRECATION")
+        session.setFlags(
+            MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS or
+                MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS
+        )
         session.setSessionActivity(contentIntent())
         session.isActive = true
         mediaSession = session
@@ -163,6 +172,15 @@ class PlayerService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // NotificationCompat media action buttons deliver these custom action
+        // strings to the service. MediaButtonReceiver only understands
+        // ACTION_MEDIA_BUTTON, so dispatch our own actions before falling back.
+        when (intent?.action) {
+            ACTION_PREVIOUS -> previous()
+            ACTION_PLAY -> if (!PlayerController.isPlaying.value) togglePlayPause()
+            ACTION_PAUSE -> if (PlayerController.isPlaying.value) togglePlayPause()
+            ACTION_NEXT -> next()
+        }
         MediaButtonReceiver.handleIntent(mediaSession, intent)
         return START_NOT_STICKY
     }
@@ -413,7 +431,7 @@ class PlayerService : Service() {
                 NotificationCompat.Action(
                     android.R.drawable.ic_media_previous,
                     "Previous",
-                    actionIntent("com.thomaswiebe.jellytune.PREVIOUS")
+                    actionIntent(ACTION_PREVIOUS)
                 )
             )
         if (playing) {
@@ -421,7 +439,7 @@ class PlayerService : Service() {
                 NotificationCompat.Action(
                     android.R.drawable.ic_media_pause,
                     "Pause",
-                    actionIntent("com.thomaswiebe.jellytune.PAUSE")
+                    actionIntent(ACTION_PAUSE)
                 )
             )
         } else {
@@ -429,7 +447,7 @@ class PlayerService : Service() {
                 NotificationCompat.Action(
                     android.R.drawable.ic_media_play,
                     "Play",
-                    actionIntent("com.thomaswiebe.jellytune.PLAY")
+                    actionIntent(ACTION_PLAY)
                 )
             )
         }
@@ -437,7 +455,7 @@ class PlayerService : Service() {
             NotificationCompat.Action(
                 android.R.drawable.ic_media_next,
                 "Next",
-                actionIntent("com.thomaswiebe.jellytune.NEXT")
+                actionIntent(ACTION_NEXT)
             )
         )
         artworkBitmap?.let { builder.setLargeIcon(it) }
@@ -482,5 +500,10 @@ class PlayerService : Service() {
     companion object {
         private const val CHANNEL_ID = "meteora.playback"
         private const val NOTIFICATION_ID = 200
+
+        private const val ACTION_PREVIOUS = "com.thomaswiebe.jellytune.PREVIOUS"
+        private const val ACTION_PLAY = "com.thomaswiebe.jellytune.PLAY"
+        private const val ACTION_PAUSE = "com.thomaswiebe.jellytune.PAUSE"
+        private const val ACTION_NEXT = "com.thomaswiebe.jellytune.NEXT"
     }
 }
