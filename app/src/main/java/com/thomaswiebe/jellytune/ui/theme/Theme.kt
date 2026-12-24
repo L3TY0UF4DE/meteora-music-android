@@ -41,9 +41,9 @@ object ThemeColors {
 
     val accentGradient = listOf(Color(0xFFC28CFF), Color(0xFF8A52F2))
     val backgroundGradient = listOf(
-        Color(0xFF160E28),
-        Color(0xFF08070D),
-        Color(0xFF040308)
+        Color(0xFF20133C),
+        Color(0xFF0F0A1F),
+        Color(0xFF1A0F31)
     )
 }
 
@@ -114,9 +114,23 @@ fun AppBackground(modifier: Modifier = Modifier) {
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(ThemeColors.pink.copy(alpha = 0.065f), Color.Transparent),
+                        colors = listOf(ThemeColors.pink.copy(alpha = 0.16f), Color.Transparent),
                         center = Offset(190f, 190f),
                         radius = 190f
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 120.dp, y = 110.dp)
+                .size(430.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(ThemeColors.cyan.copy(alpha = 0.14f), Color.Transparent),
+                        center = Offset(215f, 215f),
+                        radius = 215f
                     )
                 )
         )

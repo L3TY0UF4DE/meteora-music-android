@@ -287,7 +287,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             SettingValueRow(
                 icon = Icons.Filled.Info,
                 title = "App version",
-                value = "${JellyfinClient.appVersion} (2)"
+                value = "${JellyfinClient.appVersion} (3)"
             )
         }
 
