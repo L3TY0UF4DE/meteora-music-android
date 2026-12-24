@@ -57,6 +57,7 @@ import com.thomaswiebe.jellytune.core.LoadState
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.MediaItem
 import com.thomaswiebe.jellytune.ui.components.AlbumCard
+import com.thomaswiebe.jellytune.ui.components.AlbumCardWithQueueMenu
 import com.thomaswiebe.jellytune.ui.components.LoadingStateView
 import com.thomaswiebe.jellytune.ui.components.SectionTitle
 import com.thomaswiebe.jellytune.ui.components.StateView
@@ -265,17 +266,12 @@ fun HomeScreen(
                     contentPadding = PaddingValues(end = 18.dp)
                 ) {
                     items(recentAlbums) { album ->
-                        Box(
-                            Modifier
-                                .width(154.dp)
-                                .clickable { onOpenAlbum(album) }
-                        ) {
-                            AlbumCard(
-                                album = album,
-                                artworkUrl = client?.imageURL(album.artworkItemID, 620)
-                                    ?: ""
-                            )
-                        }
+                        AlbumCardWithQueueMenu(
+                            album = album,
+                            artworkUrl = client?.imageURL(album.artworkItemID, 620) ?: "",
+                            modifier = Modifier.width(154.dp),
+                            onClick = { onOpenAlbum(album) }
+                        )
                     }
                 }
             }

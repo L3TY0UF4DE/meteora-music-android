@@ -45,6 +45,7 @@ import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.MediaItem
 import com.thomaswiebe.jellytune.player.PlayerController
 import com.thomaswiebe.jellytune.ui.components.AlbumCard
+import com.thomaswiebe.jellytune.ui.components.AlbumCardWithQueueMenu
 import com.thomaswiebe.jellytune.ui.components.ArtworkView
 import com.thomaswiebe.jellytune.ui.components.LoadingStateView
 import com.thomaswiebe.jellytune.ui.components.PrimaryPillButton
@@ -197,16 +198,12 @@ fun ArtistDetailScreen() {
                                 contentPadding = PaddingValues(horizontal = 20.dp)
                             ) {
                                 items(albums) { album ->
-                                    Box(
-                                        Modifier
-                                            .width(150.dp)
-                                            .clickable { AppNav.openAlbum?.invoke(album) }
-                                    ) {
-                                        AlbumCard(
-                                            album = album,
-                                            artworkUrl = client?.imageURL(album.artworkItemID, 620) ?: ""
-                                        )
-                                    }
+                                    AlbumCardWithQueueMenu(
+                                        album = album,
+                                        artworkUrl = client?.imageURL(album.artworkItemID, 620) ?: "",
+                                        modifier = Modifier.width(150.dp),
+                                        onClick = { AppNav.openAlbum?.invoke(album) }
+                                    )
                                 }
                             }
                         }

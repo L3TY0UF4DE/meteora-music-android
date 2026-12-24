@@ -104,6 +104,61 @@ object PlayerController {
         return wasIdle && AppSettings.shouldAutoOpenPlayer(service?.applicationContext ?: return false)
     }
 
+    /**
+     * Insert [items] immediately after the current track. If playback is idle,
+     * start them instead. Returns true when the UI should open Now Playing
+     * (only the first, idle case can trigger the auto-open setting).
+     */
+    fun playNext(items: List<MediaItem>): Boolean {
+        if (items.isEmpty()) return false
+        val queue = _queue.value
+        val current = _index.value
+        if (current !in queue.indices) return playFromUser(items, 0)
+        val insertion = current + 1
+        setQueue(queue.take(insertion) + items + queue.drop(insertion), current)
+        return false
+    }
+
+    /**
+     * Insert [items] after the rest of the current album in the queue. If this
+     * queue hasn't got further tracks from that album, that means right after
+     * the current track (the same as Play Next). Returns true only if idle
+     * playback was started.
+     */
+    fun playAfterCurrentAlbum(items: List<MediaItem>): Boolean {
+        if (items.isEmpty()) return false
+        val queue = _queue.value
+        val current = _index.value
+        if (current !in queue.indices) return playFromUser(items, 0)
+
+        val playing = queue[current]
+        val albumId = playing.albumId
+        val albumName = playing.album
+        var insertion = current + 1
+        while (insertion < queue.size) {
+            val candidate = queue[insertion]
+            val sameAlbum = if (!albumId.isNullOrEmpty()) {
+                candidate.albumId == albumId
+            } else {
+                !albumName.isNullOrEmpty() && candidate.album == albumName
+            }
+            if (!sameAlbum) break
+            insertion++
+        }
+        setQueue(queue.take(insertion) + items + queue.drop(insertion), current)
+        return false
+    }
+
+    /** Append [items] to the very end of the queue, or start them if idle. */
+    fun addToQueue(items: List<MediaItem>): Boolean {
+        if (items.isEmpty()) return false
+        val queue = _queue.value
+        val current = _index.value
+        if (current !in queue.indices) return playFromUser(items, 0)
+        setQueue(queue + items, current)
+        return false
+    }
+
     fun togglePlayPause() = service?.togglePlayPause()
 
     fun next() = service?.next()

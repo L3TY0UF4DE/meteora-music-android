@@ -36,6 +36,7 @@ import com.thomaswiebe.jellytune.core.LoadState
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.MediaItem
 import com.thomaswiebe.jellytune.ui.components.AlbumCard
+import com.thomaswiebe.jellytune.ui.components.AlbumCardWithQueueMenu
 import com.thomaswiebe.jellytune.ui.components.LoadingStateView
 import com.thomaswiebe.jellytune.ui.components.StateView
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
@@ -93,12 +94,11 @@ fun AlbumsScreen(onOpenAlbum: (MediaItem) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(26.dp)
             ) {
                 items(albums) { album ->
-                    Box(Modifier.clickable { onOpenAlbum(album) }) {
-                        AlbumCard(
-                            album = album,
-                            artworkUrl = client?.imageURL(album.artworkItemID, 620) ?: ""
-                        )
-                    }
+                    AlbumCardWithQueueMenu(
+                        album = album,
+                        artworkUrl = client?.imageURL(album.artworkItemID, 620) ?: "",
+                        onClick = { onOpenAlbum(album) }
+                    )
                 }
             }
 

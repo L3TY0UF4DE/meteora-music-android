@@ -26,6 +26,7 @@ iPhone, Mac and Linux versions live in their own repositories.
   and auto-scroll; tapping a line seeks to it. Plain lyrics and the
   not-found / retry / error states are included with "Lyrics from Jellyfin"
   attribution.
+- **Queue controls:** every album card and song row has a ⋮ menu with **Play Next** (an album queues its full track list in order), **Play After Current Album**, and **Add to Queue**.
 - **Mini player** pinned above the tab bar on every tab, album, artist and
   search page, with artwork, title / artist, play-pause, next, progress line,
   and a whole-bar tap that opens the full player.

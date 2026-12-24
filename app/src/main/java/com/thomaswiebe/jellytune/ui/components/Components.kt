@@ -439,6 +439,11 @@ fun SongRow(
             fontWeight = FontWeight.Medium,
             fontSize = 12.sp
         )
+        Spacer(Modifier.width(2.dp))
+        QueueMenuButton(
+            items = listOf(song),
+            tint = Color.White.copy(alpha = 0.48f)
+        )
     }
 }
 
@@ -509,6 +514,11 @@ fun AlbumTrackRow(
             color = ThemeColors.textTertiary,
             fontWeight = FontWeight.Medium,
             fontSize = 12.sp
+        )
+        Spacer(Modifier.width(2.dp))
+        QueueMenuButton(
+            items = listOf(track),
+            tint = Color.White.copy(alpha = 0.48f)
         )
     }
 }

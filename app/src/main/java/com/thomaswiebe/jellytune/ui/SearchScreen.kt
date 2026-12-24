@@ -46,6 +46,7 @@ import com.thomaswiebe.jellytune.data.MediaItem
 import com.thomaswiebe.jellytune.data.SearchResults
 import com.thomaswiebe.jellytune.player.PlayerController
 import com.thomaswiebe.jellytune.ui.components.AlbumCard
+import com.thomaswiebe.jellytune.ui.components.AlbumCardWithQueueMenu
 import com.thomaswiebe.jellytune.ui.components.ArtistCard
 import com.thomaswiebe.jellytune.ui.components.LoadingStateView
 import com.thomaswiebe.jellytune.ui.components.SectionTitle
@@ -205,16 +206,12 @@ fun SearchScreen(
                             SectionTitle("Albums", "${results.albums.size}")
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 items(results.albums) { album ->
-                                    Box(
-                                        Modifier
-                                            .width(150.dp)
-                                            .clickable { onOpenAlbum(album) }
-                                    ) {
-                                        AlbumCard(
-                                            album = album,
-                                            artworkUrl = client?.imageURL(album.artworkItemID, 620) ?: ""
-                                        )
-                                    }
+                                    AlbumCardWithQueueMenu(
+                                        album = album,
+                                        artworkUrl = client?.imageURL(album.artworkItemID, 620) ?: "",
+                                        modifier = Modifier.width(150.dp),
+                                        onClick = { onOpenAlbum(album) }
+                                    )
                                 }
                             }
                         }
