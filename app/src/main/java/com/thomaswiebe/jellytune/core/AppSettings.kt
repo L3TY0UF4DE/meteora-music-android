@@ -7,6 +7,7 @@ object AppSettings {
     private const val PREFS = "meteora.settings"
     const val KEY_AUTO_OPEN_PLAYER = "meteora.autoOpenNowPlaying"
     const val KEY_SHOW_AUDIO_DETAILS = "meteora.showAudioDetails"
+    const val KEY_HAS_SEEN_HOLIDAY_MESSAGE = "meteora.hasSeenHolidayMessage2026"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -24,6 +25,13 @@ object AppSettings {
 
     fun setShowAudioDetails(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_SHOW_AUDIO_DETAILS, value).apply()
+    }
+
+    fun hasSeenHolidayMessage(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_HAS_SEEN_HOLIDAY_MESSAGE, false)
+
+    fun markHolidayMessageSeen(context: Context) {
+        prefs(context).edit().putBoolean(KEY_HAS_SEEN_HOLIDAY_MESSAGE, true).apply()
     }
 
     // Selected music library, scoped to the signed-in account and server.

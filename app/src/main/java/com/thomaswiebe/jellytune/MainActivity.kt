@@ -19,6 +19,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,12 +37,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import com.thomaswiebe.jellytune.core.LibraryStore
+import com.thomaswiebe.jellytune.core.AppSettings
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.JellyfinClient
 import com.thomaswiebe.jellytune.player.PlayerService
 import com.thomaswiebe.jellytune.ui.LaunchSplash
 import com.thomaswiebe.jellytune.ui.LocalQueueFeedback
 import com.thomaswiebe.jellytune.ui.LoginScreen
+import com.thomaswiebe.jellytune.ui.HolidayGreetingDialog
 import com.thomaswiebe.jellytune.ui.QueueFeedbackState
 import com.thomaswiebe.jellytune.ui.QueueToastHost
 import com.thomaswiebe.jellytune.ui.MainScreen
@@ -50,6 +53,7 @@ import com.thomaswiebe.jellytune.ui.theme.ThemeColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -93,6 +97,15 @@ class MainActivity : ComponentActivity() {
             MeteoraTheme {
                 val feedback = remember { QueueFeedbackState() }
                 var showLaunch by rememberSaveable { mutableStateOf(true) }
+                val context = LocalContext.current
+                var showHolidayMessage by rememberSaveable { mutableStateOf(false) }
+
+                LaunchedEffect(showLaunch) {
+                    if (!showLaunch && !AppSettings.hasSeenHolidayMessage(context)) {
+                        delay(360)
+                        showHolidayMessage = true
+                    }
+                }
 
                 CompositionLocalProvider(LocalQueueFeedback provides feedback) {
                     Box(Modifier.fillMaxSize()) {
@@ -104,6 +117,15 @@ class MainActivity : ComponentActivity() {
                             exit = fadeOut(tween(300))
                         ) {
                             LaunchSplash(onFinished = { showLaunch = false })
+                        }
+
+                        if (showHolidayMessage) {
+                            HolidayGreetingDialog(
+                                onDismiss = {
+                                    AppSettings.markHolidayMessageSeen(context)
+                                    showHolidayMessage = false
+                                }
+                            )
                         }
 
                         QueueToastHost(feedback)
