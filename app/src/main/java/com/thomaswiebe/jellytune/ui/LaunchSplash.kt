@@ -9,7 +9,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -31,13 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -50,10 +47,10 @@ import com.thomaswiebe.jellytune.ui.theme.ThemeColors
 import kotlinx.coroutines.delay
 
 /**
- * Short, modern Android launch moment: purple aurora, breathing glow, an orbit
- * arc and the Meteora logo blooming out of a soft scale. The system launch
- * screen uses the same purple (via the launch theme), so there is no white
- * flash before this draws. Plays the synthesized chime once on first frame.
+ * The 3.62-second Android launch moment: purple aurora, breathing glow, a
+ * single orbiting dot and the Meteora logo blooming out of a soft scale. The
+ * system launch screen uses the same purple (via the launch theme), so there
+ * is no white flash before this draws. Plays the synthesized chime once.
  */
 @Composable
 fun LaunchSplash(onFinished: () -> Unit) {
@@ -74,7 +71,7 @@ fun LaunchSplash(onFinished: () -> Unit) {
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(5000, easing = LinearEasing)
+            animation = tween(3620, easing = LinearEasing)
         ),
         label = "orbit"
     )
@@ -96,7 +93,7 @@ fun LaunchSplash(onFinished: () -> Unit) {
         reveal.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
     }
     LaunchedEffect(Unit) {
-        delay(1_620)
+        delay(3_620)
         onFinished()
     }
 
@@ -142,28 +139,37 @@ fun LaunchSplash(onFinished: () -> Unit) {
                 )
         )
 
-        Canvas(
+        // Invisible orbit path: only the bright travelling satellite is drawn.
+        Box(
             modifier = Modifier
                 .align(Alignment.Center)
                 .size(272.dp)
                 .rotate(orbit)
                 .alpha(shown)
         ) {
-            drawArc(
-                brush = Brush.sweepGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        ThemeColors.cyan.copy(alpha = 0.55f),
-                        ThemeColors.accentBright.copy(alpha = 0.75f),
-                        Color.Transparent
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = (-9).dp)
+                    .size(18.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                ThemeColors.accentBright.copy(alpha = 0.42f),
+                                Color.Transparent
+                            )
+                        ),
+                        CircleShape
                     ),
-                    center = Offset(size.width / 2f, size.height / 2f)
-                ),
-                startAngle = 0f,
-                sweepAngle = 230f,
-                useCenter = false,
-                style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round)
-            )
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                )
+            }
         }
 
         Column(
