@@ -302,6 +302,7 @@ fun AlbumCard(
             color = Color.White,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
+            minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             lineHeight = 18.sp
