@@ -48,6 +48,8 @@ import com.thomaswiebe.jellytune.ui.HolidayGreetingDialog
 import com.thomaswiebe.jellytune.ui.QueueFeedbackState
 import com.thomaswiebe.jellytune.ui.QueueToastHost
 import com.thomaswiebe.jellytune.ui.MainScreen
+import com.thomaswiebe.jellytune.ui.SnowState
+import com.thomaswiebe.jellytune.ui.SnowfallOverlay
 import com.thomaswiebe.jellytune.ui.theme.MeteoraTheme
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
 import kotlinx.coroutines.CoroutineScope
@@ -129,6 +131,10 @@ class MainActivity : ComponentActivity() {
                         }
 
                         QueueToastHost(feedback)
+
+                        if (SnowState.enabled) {
+                            SnowfallOverlay()
+                        }
                     }
                 }
             }

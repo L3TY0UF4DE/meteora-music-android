@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Layers
@@ -175,6 +176,13 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+            IconButton(onClick = { SnowState.toggle() }) {
+                Icon(
+                    Icons.Filled.AcUnit,
+                    contentDescription = if (SnowState.enabled) "Turn off snow" else "Let it snow",
+                    tint = if (SnowState.enabled) ThemeColors.accentBright else Color.White.copy(alpha = 0.85f)
+                )
             }
             IconButton(onClick = onOpenSettings) {
                 Icon(

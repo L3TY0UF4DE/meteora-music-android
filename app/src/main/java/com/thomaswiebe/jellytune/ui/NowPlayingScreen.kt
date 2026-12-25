@@ -398,6 +398,7 @@ private fun Transport(
             horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            SnowToggleButton(size = 44.dp)
             IconButtonCircle(
                 size = 44.dp,
                 icon = { Icon(Icons.Filled.SkipPrevious, "Previous track", tint = Color.White) },

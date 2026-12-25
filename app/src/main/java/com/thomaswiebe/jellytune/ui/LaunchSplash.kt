@@ -200,5 +200,7 @@ fun LaunchSplash(onFinished: () -> Unit) {
             fontWeight = FontWeight.Medium,
             color = Color.White.copy(alpha = shown * 0.42f)
         )
+
+        SnowfallOverlay()
     }
 }
