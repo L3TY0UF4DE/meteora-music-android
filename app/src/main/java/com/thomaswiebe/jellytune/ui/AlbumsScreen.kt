@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thomaswiebe.jellytune.core.LibraryStore
@@ -42,23 +43,18 @@ import com.thomaswiebe.jellytune.ui.components.StateView
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
 
 @Composable
-fun AlbumsScreen(onOpenAlbum: (MediaItem) -> Unit) {
+fun AlbumsScreen(onOpenAlbum: (MediaItem) -> Unit, onOpenSettings: () -> Unit) {
     val library = LibraryStore.instance ?: return
     val client = remember { SessionStore.instance?.client() }
 
     val albums by library.albums.collectAsState()
     val state by library.albumsState.collectAsState()
+    val (shuffling, shuffle) = rememberLibraryShuffle(library)
 
     LaunchedEffect(Unit) { library.loadAlbums() }
 
     Column(Modifier.fillMaxSize()) {
-        Text(
-            "Albums",
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 28.sp,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)
-        )
+        TabHeader("Albums", onOpenSettings)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -82,8 +78,13 @@ fun AlbumsScreen(onOpenAlbum: (MediaItem) -> Unit) {
                 },
                 color = ThemeColors.textSecondary,
                 fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(Modifier.width(8.dp))
+            ShufflePillButton(loading = shuffling, onClick = shuffle)
         }
 
         when {

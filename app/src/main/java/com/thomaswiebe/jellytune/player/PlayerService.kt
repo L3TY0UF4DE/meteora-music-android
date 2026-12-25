@@ -24,6 +24,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.thomaswiebe.jellytune.MainActivity
+import com.thomaswiebe.jellytune.core.AppSettings
 import com.thomaswiebe.jellytune.core.PlaybackReporter
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.JellyfinClient
@@ -152,6 +153,9 @@ class PlayerService : Service() {
         val exo = ExoPlayer.Builder(this).build()
         exo.addListener(playerListener)
         player = exo
+        val savedVolume = AppSettings.playerVolume(applicationContext)
+        exo.volume = savedVolume
+        PlayerController.setVolumeState(savedVolume)
 
         createChannel()
         val session = MediaSessionCompat(this, "MeteoraMusic")
@@ -226,6 +230,13 @@ class PlayerService : Service() {
             exo.play()
         }
         updatePlaybackState()
+    }
+
+    fun setVolume(value: Float) {
+        val clamped = value.coerceIn(0f, 1f)
+        player?.volume = clamped
+        PlayerController.setVolumeState(clamped)
+        AppSettings.setPlayerVolume(applicationContext, clamped)
     }
 
     fun next() = jump(by = 1)

@@ -1,8 +1,9 @@
 package com.thomaswiebe.jellytune.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
@@ -39,10 +41,36 @@ object SnowState {
     var enabled by mutableStateOf(false)
         private set
 
+    /** The Christmas game is hosted globally so Home and Now Playing can both open it. */
+    var showGame by mutableStateOf(false)
+        private set
+
     fun toggle() {
         enabled = !enabled
     }
+
+    fun openGame() {
+        showGame = true
+    }
+
+    fun closeGame() {
+        showGame = false
+    }
 }
+
+/**
+ * Snowflake button gesture shared by Home and Now Playing: a normal tap toggles
+ * snow, and a long press opens Santa's Present Rescue without toggling snow.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+fun Modifier.snowflakeGestures(): Modifier =
+    combinedClickable(
+        onClick = { SnowState.toggle() },
+        onClickLabel = if (SnowState.enabled) "Turn off snow" else "Let it snow",
+        role = Role.Button,
+        onLongClick = { SnowState.openGame() },
+        onLongClickLabel = "Open Santa's Present Rescue"
+    )
 
 private data class SnowParticle(
     val x: Float,
@@ -77,14 +105,16 @@ private val snowParticles: List<SnowParticle> = List(64) { index ->
 
 /** Lightweight, self-contained snowfall: one Canvas, no assets, no views per flake. */
 @Composable
-fun SnowfallOverlay(modifier: Modifier = Modifier) {
+fun SnowfallOverlay(modifier: Modifier = Modifier, active: Boolean = true) {
     var time by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
+        val base = time
         val start = withFrameNanos { it }
         while (true) {
             withFrameNanos { frameTime ->
-                time = (frameTime - start) / 1_000_000_000f
+                time = base + (frameTime - start) / 1_000_000_000f
             }
         }
     }
@@ -151,7 +181,7 @@ fun SnowToggleButton(size: Dp = 44.dp) {
                     Modifier.background(Color.White.copy(alpha = 0.10f))
                 }
             )
-            .clickable { SnowState.toggle() },
+            .snowflakeGestures(),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

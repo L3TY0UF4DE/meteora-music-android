@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thomaswiebe.jellytune.core.LibraryStore
@@ -41,7 +42,7 @@ import com.thomaswiebe.jellytune.ui.components.StateView
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
 
 @Composable
-fun SongsScreen() {
+fun SongsScreen(onOpenSettings: () -> Unit) {
     val library = LibraryStore.instance ?: return
     val client = remember { SessionStore.instance?.client() }
 
@@ -49,17 +50,12 @@ fun SongsScreen() {
     val state by library.songsState.collectAsState()
     val queue by PlayerController.queue.collectAsState()
     val index by PlayerController.index.collectAsState()
+    val (shuffling, shuffle) = rememberLibraryShuffle(library)
 
     LaunchedEffect(Unit) { library.loadSongs() }
 
     Column(Modifier.fillMaxSize()) {
-        Text(
-            "Songs",
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 28.sp,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)
-        )
+        TabHeader("Songs", onOpenSettings)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -82,8 +78,13 @@ fun SongsScreen() {
                 },
                 color = ThemeColors.textSecondary,
                 fontWeight = FontWeight.Medium,
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(Modifier.width(8.dp))
+            ShufflePillButton(loading = shuffling, onClick = shuffle)
         }
 
         when {

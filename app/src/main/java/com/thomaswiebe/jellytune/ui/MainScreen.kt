@@ -3,6 +3,7 @@ package com.thomaswiebe.jellytune.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -225,10 +227,14 @@ private fun TabHost(
             onOpenArtist = onOpenArtist,
             onOpenSettings = onOpenSettings
         )
-        Tab.ALBUMS -> AlbumsScreen(onOpenAlbum = onOpenAlbum)
-        Tab.SEARCH -> SearchScreen(onOpenAlbum = onOpenAlbum, onOpenArtist = onOpenArtist)
-        Tab.ARTISTS -> ArtistsScreen(onOpenArtist = onOpenArtist)
-        Tab.SONGS -> SongsScreen()
+        Tab.ALBUMS -> AlbumsScreen(onOpenAlbum = onOpenAlbum, onOpenSettings = onOpenSettings)
+        Tab.SEARCH -> SearchScreen(
+            onOpenAlbum = onOpenAlbum,
+            onOpenArtist = onOpenArtist,
+            onOpenSettings = onOpenSettings
+        )
+        Tab.ARTISTS -> ArtistsScreen(onOpenArtist = onOpenArtist, onOpenSettings = onOpenSettings)
+        Tab.SONGS -> SongsScreen(onOpenSettings = onOpenSettings)
     }
 }
 
@@ -290,6 +296,25 @@ private fun MiniPlayer(onOpen: () -> Unit) {
                     )
                 )
                 .border(0.8.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+                .pointerInput(Unit) {
+                    // Swipe right -> next track, swipe left -> previous track.
+                    // Horizontal drag is ignored for small movements and taps,
+                    // so the row's open-player click and the inner buttons win.
+                    val threshold = 56.dp.toPx()
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragCancel = { total = 0f },
+                        onDragEnd = {
+                            if (total >= threshold) PlayerController.next()
+                            else if (total <= -threshold) PlayerController.previous()
+                            total = 0f
+                        }
+                    ) { change, dragAmount ->
+                        total += dragAmount
+                        change.consume()
+                    }
+                }
         ) {
             Row(
                 modifier = Modifier

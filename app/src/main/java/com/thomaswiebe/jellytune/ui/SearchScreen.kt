@@ -60,7 +60,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun SearchScreen(
     onOpenAlbum: (MediaItem) -> Unit,
-    onOpenArtist: (MediaItem) -> Unit
+    onOpenArtist: (MediaItem) -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val sessionStore = SessionStore.instance ?: return
     val library = LibraryStore.instance ?: return
@@ -107,13 +108,7 @@ fun SearchScreen(
     val index by PlayerController.index.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
-        Text(
-            "Search",
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 28.sp,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)
-        )
+        TabHeader("Search", onOpenSettings)
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },

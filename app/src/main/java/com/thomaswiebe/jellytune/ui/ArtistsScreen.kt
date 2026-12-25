@@ -41,7 +41,7 @@ import com.thomaswiebe.jellytune.ui.components.StateView
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
 
 @Composable
-fun ArtistsScreen(onOpenArtist: (MediaItem) -> Unit) {
+fun ArtistsScreen(onOpenArtist: (MediaItem) -> Unit, onOpenSettings: () -> Unit) {
     val library = LibraryStore.instance ?: return
     val client = remember { SessionStore.instance?.client() }
 
@@ -56,13 +56,7 @@ fun ArtistsScreen(onOpenArtist: (MediaItem) -> Unit) {
     val counts = library.albumCountsByArtist()
 
     Column(Modifier.fillMaxSize()) {
-        Text(
-            "Artists",
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 28.sp,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)
-        )
+        TabHeader("Artists", onOpenSettings)
         Row(
             modifier = Modifier
                 .fillMaxWidth()

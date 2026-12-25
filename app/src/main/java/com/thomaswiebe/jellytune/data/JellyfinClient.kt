@@ -1,5 +1,6 @@
 package com.thomaswiebe.jellytune.data
 
+import com.thomaswiebe.jellytune.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -30,7 +31,7 @@ class JellyfinClient(
 ) {
     companion object {
         const val appName = "Meteora Music"
-        const val appVersion = "1.3"
+        val appVersion: String = BuildConfig.VERSION_NAME
 
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 

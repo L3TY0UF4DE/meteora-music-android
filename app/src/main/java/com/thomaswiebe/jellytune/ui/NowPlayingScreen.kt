@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.QueueMusic
@@ -46,6 +48,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -147,6 +151,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                     duration = duration,
                     onSeek = { PlayerController.seek(it) }
                 )
+                VolumeControl()
                 Transport(
                     isPlaying = isPlaying,
                     isBuffering = isBuffering,
@@ -307,7 +312,8 @@ private fun PlayerLayout(
         }
         Spacer(Modifier.weight(0.10f))
         Scrubber(position = position, duration = duration, onSeek = onSeek)
-        Spacer(Modifier.weight(0.12f))
+        VolumeControl()
+        Spacer(Modifier.weight(0.08f))
         if (errorMessage != null) {
             PlaybackErrorBanner(
                 message = errorMessage,
@@ -461,6 +467,47 @@ private fun Transport(
                 )
             }
         }
+    }
+}
+
+/** Styled live volume control matching the macOS Now Playing slider. */
+@Composable
+private fun VolumeControl() {
+    val volume by PlayerController.volume.collectAsState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.055f))
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.AutoMirrored.Filled.VolumeDown,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.45f),
+            modifier = Modifier.size(16.dp)
+        )
+        Slider(
+            value = volume,
+            onValueChange = { PlayerController.setVolume(it) },
+            valueRange = 0f..1f,
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = ThemeColors.accentBright,
+                inactiveTrackColor = Color.White.copy(alpha = 0.20f)
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 4.dp)
+                .semantics { contentDescription = "Volume" }
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.VolumeUp,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.55f),
+            modifier = Modifier.size(16.dp)
+        )
     }
 }
 

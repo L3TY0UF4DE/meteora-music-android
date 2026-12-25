@@ -177,7 +177,13 @@ fun HomeScreen(
                     }
                 }
             }
-            IconButton(onClick = { SnowState.toggle() }) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .snowflakeGestures(),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     Icons.Filled.AcUnit,
                     contentDescription = if (SnowState.enabled) "Turn off snow" else "Let it snow",

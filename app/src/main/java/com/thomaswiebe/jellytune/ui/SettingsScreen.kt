@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
@@ -48,10 +49,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.imageLoader
+import com.thomaswiebe.jellytune.BuildConfig
 import com.thomaswiebe.jellytune.core.AppSettings
 import com.thomaswiebe.jellytune.core.LibraryStore
 import com.thomaswiebe.jellytune.core.SessionStore
-import com.thomaswiebe.jellytune.data.JellyfinClient
 import com.thomaswiebe.jellytune.data.LyricsCache
 import com.thomaswiebe.jellytune.player.PlayerController
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
@@ -69,6 +70,9 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
     var audioDetails by remember {
         mutableStateOf(AppSettings.shouldShowAudioDetails(context))
+    }
+    var skipSplash by remember {
+        mutableStateOf(AppSettings.shouldSkipSplash(context))
     }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var cacheCleared by remember { mutableStateOf(false) }
@@ -199,6 +203,29 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
+        // Appearance
+        SectionCard("Appearance") {
+            SettingRow(
+                title = "Skip launch splash",
+                subtitle = "Go straight into the app — no splash animation or chime",
+                switch = { isChecked, onCheckedChange ->
+                    Switch(
+                        checked = isChecked,
+                        onCheckedChange = {
+                            AppSettings.setSkipSplash(context, it)
+                            skipSplash = it
+                            onCheckedChange(it)
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = ThemeColors.accent,
+                            checkedThumbColor = Color.White
+                        )
+                    )
+                },
+                isChecked = skipSplash
+            )
+        }
+
         // Library
         SectionCard("Library") {
             Row(
@@ -270,6 +297,27 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
+        // Updates
+        val checking = UpdateManager.isChecking
+        SectionCard("Updates") {
+            SettingsActionRow(
+                icon = Icons.Filled.Refresh,
+                title = "Check for Updates",
+                subtitle = if (checking) "Checking GitHub…"
+                else "You're on Meteora Music ${BuildConfig.VERSION_NAME}",
+                enabled = !checking,
+                onClick = { UpdateManager.checkForUpdates() }
+            )
+            Divider()
+            SettingsActionRow(
+                icon = Icons.Filled.AutoAwesome,
+                title = "What's New",
+                subtitle = "Release notes from the latest GitHub release",
+                enabled = !checking,
+                onClick = { UpdateManager.showLatestWhatsNew() }
+            )
+        }
+
         // About
         SectionCard("About") {
             SettingValueRow(
@@ -287,7 +335,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             SettingValueRow(
                 icon = Icons.Filled.Info,
                 title = "App version",
-                value = "${JellyfinClient.appVersion} (4)"
+                value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
             )
         }
 
@@ -350,6 +398,45 @@ fun SettingsScreen(onBack: () -> Unit) {
             },
             containerColor = ThemeColors.surface
         )
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            null,
+            tint = ThemeColors.accentBright,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(11.dp))
+        Column {
+            Text(
+                title,
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
+            )
+            Text(
+                subtitle,
+                color = ThemeColors.textSecondary,
+                fontSize = 11.sp
+            )
+        }
     }
 }
 

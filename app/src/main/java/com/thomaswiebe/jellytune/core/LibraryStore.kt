@@ -12,6 +12,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed interface LoadState {
@@ -221,6 +222,18 @@ class LibraryStore(
                 if (generation != libraryGeneration) return@onFailure
                 handleFailure(e, _songs.value.isNotEmpty()) { _songsState.value = it }
             }
+    }
+
+    /**
+     * Songs for Shuffle: loads them on first use (or retries after a failure)
+     * and waits for whichever songs request is in flight. Returns an empty list
+     * when the load failed.
+     */
+    suspend fun songsForPlayback(): List<MediaItem> {
+        if (_songsState.value is LoadState.Loaded) return _songs.value
+        if (_songsState.value !is LoadState.Loading) loadSongs()
+        _songsState.first { it is LoadState.Loaded || it is LoadState.Failed }
+        return _songs.value
     }
 
     suspend fun refreshLoaded() {

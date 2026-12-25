@@ -50,6 +50,9 @@ import com.thomaswiebe.jellytune.ui.QueueToastHost
 import com.thomaswiebe.jellytune.ui.MainScreen
 import com.thomaswiebe.jellytune.ui.SnowState
 import com.thomaswiebe.jellytune.ui.SnowfallOverlay
+import com.thomaswiebe.jellytune.ui.SantaGameDialog
+import com.thomaswiebe.jellytune.ui.UpdateHost
+import com.thomaswiebe.jellytune.ui.UpdateManager
 import com.thomaswiebe.jellytune.ui.theme.MeteoraTheme
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
 import kotlinx.coroutines.CoroutineScope
@@ -98,15 +101,30 @@ class MainActivity : ComponentActivity() {
         setContent {
             MeteoraTheme {
                 val feedback = remember { QueueFeedbackState() }
-                var showLaunch by rememberSaveable { mutableStateOf(true) }
                 val context = LocalContext.current
+                var showLaunch by rememberSaveable {
+                    mutableStateOf(!AppSettings.shouldSkipSplash(context))
+                }
                 var showHolidayMessage by rememberSaveable { mutableStateOf(false) }
+                var launchFlowReady by rememberSaveable { mutableStateOf(false) }
 
                 LaunchedEffect(showLaunch) {
-                    if (!showLaunch && !AppSettings.hasSeenHolidayMessage(context)) {
-                        delay(360)
-                        showHolidayMessage = true
+                    if (!showLaunch) {
+                        if (!AppSettings.hasSeenHolidayMessage(context)) {
+                            delay(360)
+                            showHolidayMessage = true
+                        } else {
+                            launchFlowReady = true
+                        }
                     }
+                }
+
+                // Update checks and What's New wait until the splash and (when
+                // shown) the one-time holiday note have settled.
+                LaunchedEffect(launchFlowReady) {
+                    if (!launchFlowReady) return@LaunchedEffect
+                    delay(600)
+                    UpdateManager.runLaunchChecks(context)
                 }
 
                 CompositionLocalProvider(LocalQueueFeedback provides feedback) {
@@ -126,6 +144,7 @@ class MainActivity : ComponentActivity() {
                                 onDismiss = {
                                     AppSettings.markHolidayMessageSeen(context)
                                     showHolidayMessage = false
+                                    launchFlowReady = true
                                 }
                             )
                         }
@@ -135,6 +154,12 @@ class MainActivity : ComponentActivity() {
                         if (SnowState.enabled) {
                             SnowfallOverlay()
                         }
+
+                        if (SnowState.showGame) {
+                            SantaGameDialog(onClose = { SnowState.closeGame() })
+                        }
+
+                        UpdateHost()
                     }
                 }
             }

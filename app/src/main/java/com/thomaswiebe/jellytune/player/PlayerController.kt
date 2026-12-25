@@ -30,6 +30,9 @@ object PlayerController {
     private val _duration = MutableStateFlow(0.0)
     val duration: StateFlow<Double> = _duration.asStateFlow()
 
+    private val _volume = MutableStateFlow(1f)
+    val volume: StateFlow<Float> = _volume.asStateFlow()
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
@@ -79,6 +82,10 @@ object PlayerController {
         _duration.value = seconds
     }
 
+    fun setVolumeState(value: Float) {
+        _volume.value = value.coerceIn(0f, 1f)
+    }
+
     fun setError(message: String?) {
         _errorMessage.value = message
     }
@@ -102,6 +109,15 @@ object PlayerController {
         val wasIdle = currentItem == null
         service?.play(items, startingAt)
         return wasIdle && AppSettings.shouldAutoOpenPlayer(service?.applicationContext ?: return false)
+    }
+
+    /**
+     * Start playback of a shuffled copy of [items]. Returns true when the
+     * caller should open Now Playing, matching [playFromUser].
+     */
+    fun playShuffled(items: List<MediaItem>): Boolean {
+        if (items.isEmpty()) return false
+        return playFromUser(items.shuffled(), 0)
     }
 
     /**
@@ -160,6 +176,13 @@ object PlayerController {
     }
 
     fun togglePlayPause() = service?.togglePlayPause()
+
+    /** Live player volume, 0..1. The service applies it to ExoPlayer and persists it. */
+    fun setVolume(value: Float) {
+        val clamped = value.coerceIn(0f, 1f)
+        _volume.value = clamped
+        service?.setVolume(clamped)
+    }
 
     fun next() = service?.next()
 
