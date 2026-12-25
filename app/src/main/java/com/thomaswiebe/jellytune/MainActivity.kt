@@ -15,6 +15,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,7 +39,11 @@ import com.thomaswiebe.jellytune.core.LibraryStore
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.JellyfinClient
 import com.thomaswiebe.jellytune.player.PlayerService
+import com.thomaswiebe.jellytune.ui.LaunchSplash
+import com.thomaswiebe.jellytune.ui.LocalQueueFeedback
 import com.thomaswiebe.jellytune.ui.LoginScreen
+import com.thomaswiebe.jellytune.ui.QueueFeedbackState
+import com.thomaswiebe.jellytune.ui.QueueToastHost
 import com.thomaswiebe.jellytune.ui.MainScreen
 import com.thomaswiebe.jellytune.ui.theme.MeteoraTheme
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
@@ -80,7 +91,24 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MeteoraTheme {
-                AppRoot(debugLogin = debugLoginRequest(intent))
+                val feedback = remember { QueueFeedbackState() }
+                var showLaunch by rememberSaveable { mutableStateOf(true) }
+
+                CompositionLocalProvider(LocalQueueFeedback provides feedback) {
+                    Box(Modifier.fillMaxSize()) {
+                        AppRoot(debugLogin = debugLoginRequest(intent))
+
+                        AnimatedVisibility(
+                            visible = showLaunch,
+                            modifier = Modifier.fillMaxSize(),
+                            exit = fadeOut(tween(300))
+                        ) {
+                            LaunchSplash(onFinished = { showLaunch = false })
+                        }
+
+                        QueueToastHost(feedback)
+                    }
+                }
             }
         }
     }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Meteora" parent="@android:style/Theme.Material.NoActionBar">
+        <!-- Match the Compose launch backdrop so the first window is never white. -->
+        <item name="android:windowBackground">@color/launch_background</item>
+    </style>
+</resources>

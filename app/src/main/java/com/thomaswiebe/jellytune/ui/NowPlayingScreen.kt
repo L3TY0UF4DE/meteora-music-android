@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -81,6 +82,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
     val client = remember { SessionStore.instance?.client() }
 
     var showLyrics by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
     var lyricsSubtitle by remember { mutableStateOf<String?>(null) }
 
     if (track == null) {
@@ -129,7 +131,8 @@ fun NowPlayingScreen(onBack: () -> Unit) {
             TopBar(
                 showLyrics = showLyrics,
                 lyricsSubtitle = lyricsSubtitle,
-                onBack = onBack
+                onBack = onBack,
+                onOpenQueue = { showQueue = true }
             )
 
             if (showLyrics) {
@@ -173,13 +176,22 @@ fun NowPlayingScreen(onBack: () -> Unit) {
             }
         }
     }
+
+    if (showQueue) {
+        QueueSheet(
+            queue = queue,
+            currentIndex = index,
+            onDismiss = { showQueue = false }
+        )
+    }
 }
 
 @Composable
 private fun TopBar(
     showLyrics: Boolean,
     lyricsSubtitle: String?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenQueue: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -221,7 +233,25 @@ private fun TopBar(
             }
         }
         Spacer(Modifier.weight(1f))
-        Spacer(Modifier.width(40.dp))
+        if (onOpenQueue != null) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.11f))
+                    .clickable(onClick = onOpenQueue),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.QueueMusic,
+                    contentDescription = "View queue",
+                    tint = Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        } else {
+            Spacer(Modifier.width(40.dp))
+        }
     }
 }
 

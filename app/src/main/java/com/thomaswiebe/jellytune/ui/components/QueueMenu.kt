@@ -30,6 +30,7 @@ import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.MediaItem
 import com.thomaswiebe.jellytune.player.PlayerController
 import com.thomaswiebe.jellytune.ui.AppNav
+import com.thomaswiebe.jellytune.ui.LocalQueueFeedback
 import kotlinx.coroutines.launch
 
 private enum class QueuePlacement { PlayNext, AfterCurrentAlbum, AddToQueue }
@@ -51,6 +52,7 @@ fun QueueMenuButton(
     var expanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val feedback = LocalQueueFeedback.current
 
     fun act(placement: QueuePlacement) {
         expanded = false
@@ -73,14 +75,18 @@ fun QueueMenuButton(
                 QueuePlacement.AfterCurrentAlbum -> PlayerController.playAfterCurrentAlbum(resolved)
                 QueuePlacement.AddToQueue -> PlayerController.addToQueue(resolved)
             }
-            val message = if (wasIdle) {
-                "Playing now"
-            } else when (placement) {
-                QueuePlacement.PlayNext -> "Playing next"
-                QueuePlacement.AfterCurrentAlbum -> "Playing after this album"
-                QueuePlacement.AddToQueue -> "Added to queue"
+            val message = when (placement) {
+                QueuePlacement.PlayNext ->
+                    if (wasIdle) "Playing now" else "Playing next"
+                QueuePlacement.AfterCurrentAlbum ->
+                    if (wasIdle) "Playing now" else "Playing after this album"
+                QueuePlacement.AddToQueue -> when {
+                    wasIdle -> "Added — playing now"
+                    resolved.size == 1 -> "Added to queue"
+                    else -> "Added ${resolved.size} tracks to queue"
+                }
             }
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            feedback.show(message)
             if (openNowPlaying) AppNav.openNowPlaying?.invoke()
         }
     }
