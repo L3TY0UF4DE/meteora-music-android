@@ -102,19 +102,25 @@ class SantaGameEngine(initial: SantaGameSnapshot = SantaGameSnapshot()) {
     private var leftHeld = false
     private var rightHeld = false
     private var jumpBufferedUntil = -1f
+    private var leftNudgeUntil = -1f
+    private var rightNudgeUntil = -1f
 
     fun restart() {
         leftHeld = false
         rightHeld = false
         jumpBufferedUntil = -1f
+        leftNudgeUntil = -1f
+        rightNudgeUntil = -1f
         snapshot = SantaGameSnapshot()
     }
 
     fun setLeft(held: Boolean) {
+        if (held && !leftHeld) leftNudgeUntil = snapshot.time + 0.18f
         leftHeld = held
     }
 
     fun setRight(held: Boolean) {
+        if (held && !rightHeld) rightNudgeUntil = snapshot.time + 0.18f
         rightHeld = held
     }
 
@@ -126,6 +132,8 @@ class SantaGameEngine(initial: SantaGameSnapshot = SantaGameSnapshot()) {
         leftHeld = false
         rightHeld = false
         jumpBufferedUntil = -1f
+        leftNudgeUntil = -1f
+        rightNudgeUntil = -1f
     }
 
     fun tick(dt: Float = 1f / 60f) {
@@ -134,7 +142,9 @@ class SantaGameEngine(initial: SantaGameSnapshot = SantaGameSnapshot()) {
 
         s = s.copy(time = s.time + dt)
 
-        val direction = (if (rightHeld) 1 else 0) - (if (leftHeld) 1 else 0)
+        val leftActive = leftHeld || s.time < leftNudgeUntil
+        val rightActive = rightHeld || s.time < rightNudgeUntil
+        val direction = (if (rightActive) 1 else 0) - (if (leftActive) 1 else 0)
         if (direction != 0) s = s.copy(facingRight = direction > 0)
 
         val targetSpeed = direction * 285f

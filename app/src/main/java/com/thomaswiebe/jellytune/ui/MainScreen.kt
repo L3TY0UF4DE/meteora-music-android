@@ -3,7 +3,7 @@ package com.thomaswiebe.jellytune.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,9 +48,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -298,21 +300,39 @@ private fun MiniPlayer(onOpen: () -> Unit) {
                 .border(0.8.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
                 .pointerInput(Unit) {
                     // Swipe right -> next track, swipe left -> previous track.
-                    // Horizontal drag is ignored for small movements and taps,
-                    // so the row's open-player click and the inner buttons win.
+                    // Read on the Initial pass so a drag that starts on the
+                    // title or a button still belongs to the whole bar.
                     val threshold = 56.dp.toPx()
-                    var total = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { total = 0f },
-                        onDragCancel = { total = 0f },
-                        onDragEnd = {
-                            if (total >= threshold) PlayerController.next()
-                            else if (total <= -threshold) PlayerController.previous()
-                            total = 0f
+                    awaitPointerEventScope {
+                        while (true) {
+                            val down = awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = PointerEventPass.Initial
+                            )
+                            var totalX = 0f
+                            var totalY = 0f
+                            var tracking = true
+                            while (tracking) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                if (change == null) {
+                                    tracking = false
+                                    break
+                                }
+                                totalX += change.position.x - change.previousPosition.x
+                                totalY += change.position.y - change.previousPosition.y
+                                if (!change.pressed) {
+                                    if (abs(totalX) >= threshold && abs(totalX) > abs(totalY) * 1.2f) {
+                                        if (totalX >= 0f) PlayerController.next()
+                                        else PlayerController.previous()
+                                    }
+                                    tracking = false
+                                } else if (abs(totalX) >= threshold) {
+                                    // A real swipe, not a tap or press-and-hold.
+                                    change.consume()
+                                }
+                            }
                         }
-                    ) { change, dragAmount ->
-                        total += dragAmount
-                        change.consume()
                     }
                 }
         ) {
