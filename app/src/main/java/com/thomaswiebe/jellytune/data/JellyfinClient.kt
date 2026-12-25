@@ -30,7 +30,7 @@ class JellyfinClient(
 ) {
     companion object {
         const val appName = "Meteora Music"
-        const val appVersion = "1.2"
+        const val appVersion = "1.3"
 
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
