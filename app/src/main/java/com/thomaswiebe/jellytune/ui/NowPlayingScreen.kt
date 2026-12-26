@@ -538,7 +538,7 @@ private fun VolumeControl() {
                     sliderState = sliderState,
                     colors = sliderColors,
                     enabled = true,
-                    modifier = Modifier.height(4.dp)
+                    modifier = Modifier.height(6.dp)
                 )
             },
             modifier = Modifier
