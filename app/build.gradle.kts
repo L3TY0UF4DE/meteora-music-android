@@ -15,8 +15,8 @@ android {
         applicationId = "com.thomaswiebe.jellytune"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.6.2"
+        versionCode = 10
+        versionName = "1.6.3"
     }
 
     buildFeatures {
