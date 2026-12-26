@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -64,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.sp
 import com.thomaswiebe.jellytune.core.SessionStore
+import com.thomaswiebe.jellytune.core.AppSettings
 import com.thomaswiebe.jellytune.data.LyricsCache
 import com.thomaswiebe.jellytune.data.LyricsDocument
 import com.thomaswiebe.jellytune.data.LyricsResult
@@ -104,7 +108,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .background(Color.Black)
         ) {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 TopBar(showLyrics = false, lyricsSubtitle = null, onBack = onBack)
                 Box(Modifier.weight(1f)) {
                     StateView(
@@ -140,7 +144,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                 )
         )
 
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             TopBar(
                 showLyrics = showLyrics,
                 lyricsSubtitle = lyricsSubtitle,
@@ -348,6 +352,7 @@ private fun PlayerLayout(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Scrubber(
     position: Double,
@@ -358,6 +363,12 @@ private fun Scrubber(
     var isScrubbing by remember { mutableStateOf(false) }
     val displayed = if (isScrubbing) scrubTime else min(position, max(duration, 0.0))
     val sliderMax = max(duration, 1.0)
+    val interactionSource = remember { MutableInteractionSource() }
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = Color.White,
+        activeTrackColor = Color.White,
+        inactiveTrackColor = Color.White.copy(alpha = 0.22f)
+    )
 
     Column(Modifier.fillMaxWidth()) {
         Slider(
@@ -369,11 +380,16 @@ private fun Scrubber(
             },
             valueRange = 0f..sliderMax.toFloat(),
             enabled = duration > 0,
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = Color.White,
-                inactiveTrackColor = Color.White.copy(alpha = 0.22f)
-            ),
+            colors = sliderColors,
+            interactionSource = interactionSource,
+            track = { sliderState ->
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    colors = sliderColors,
+                    enabled = duration > 0,
+                    modifier = Modifier.height(10.dp)
+                )
+            },
             modifier = Modifier.fillMaxWidth()
         )
         Row(Modifier.fillMaxWidth()) {
@@ -404,8 +420,9 @@ private fun Transport(
     onNext: () -> Unit,
     onPlayPause: () -> Unit
 ) {
+    val alwaysCircle = AppSettings.useCirclePlayPauseButton(LocalContext.current)
     val playButtonCornerRadius by animateDpAsState(
-        targetValue = if (isPlaying) 36.dp else 16.dp,
+        targetValue = if (isPlaying || alwaysCircle) 36.dp else 16.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -510,7 +527,7 @@ private fun VolumeControl() {
             .height(34.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.055f))
-            .padding(horizontal = 12.dp),
+            .padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -552,10 +569,9 @@ private fun VolumeControl() {
             tint = Color.White.copy(alpha = 0.55f),
             modifier = Modifier.size(16.dp)
         )
-        Spacer(Modifier.width(6.dp))
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(34.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.10f))
                 .clickable {

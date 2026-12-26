@@ -9,6 +9,8 @@ object AppSettings {
     const val KEY_SHOW_AUDIO_DETAILS = "meteora.showAudioDetails"
     const val KEY_HAS_SEEN_HOLIDAY_MESSAGE = "meteora.hasSeenHolidayMessage2026"
     const val KEY_SKIP_SPLASH = "meteora.skipLaunchSplash"
+    const val KEY_AUTOMATIC_WHATS_NEW = "meteora.automaticWhatsNew"
+    const val KEY_CIRCLE_PLAY_BUTTON = "meteora.circlePlayPauseButton"
     const val KEY_LAST_SEEN_VERSION = "meteora.lastSeenVersion"
     const val KEY_LAST_UPDATE_CHECK = "meteora.lastAutomaticUpdateCheck"
     const val KEY_SKIPPED_UPDATE_TAG = "meteora.skippedUpdateTag"
@@ -46,6 +48,22 @@ object AppSettings {
     fun setSkipSplash(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_SKIP_SPLASH, value).apply()
     }
+
+    /** When on, a new version's release-notes card appears once automatically. */
+    fun shouldShowAutomaticWhatsNew(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_AUTOMATIC_WHATS_NEW, true)
+
+    fun setShowAutomaticWhatsNew(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTOMATIC_WHATS_NEW, value).apply()
+    }
+
+    fun useCirclePlayPauseButton(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_CIRCLE_PLAY_BUTTON, false)
+
+    fun setCirclePlayPauseButton(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_CIRCLE_PLAY_BUTTON, value).apply()
+    }
+
 
     fun playerVolume(context: Context): Float =
         prefs(context).getFloat(KEY_PLAYER_VOLUME, 1f).coerceIn(0f, 1f)

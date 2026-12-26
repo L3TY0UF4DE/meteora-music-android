@@ -166,9 +166,11 @@ fun UpdateHost() {
             UpdateManager.dismissMessage()
         }
 
-        whatsNew != null -> WhatsNewDialog(info = whatsNew) {
-            UpdateManager.dismissWhatsNew()
-        }
+        whatsNew != null -> WhatsNewDialog(
+            info = whatsNew,
+            onDismiss = { UpdateManager.dismissWhatsNew() },
+            onDisable = { UpdateManager.disableAutomaticWhatsNew(context) }
+        )
 
         available != null -> UpdateAvailableDialog(
             release = available,

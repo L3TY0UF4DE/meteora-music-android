@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -93,10 +96,9 @@ fun MainScreen() {
     LaunchedEffect(library) { library.loadLibraries() }
     if (librariesState is LoadState.Idle || librariesState is LoadState.Loading) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
             contentAlignment = Alignment.Center
         ) {
-            AppBackground()
             LoadingStateView("Loading your libraries…")
         }
         return
@@ -119,9 +121,15 @@ fun MainScreen() {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        AppBackground()
-
-        Column(Modifier.fillMaxSize()) {
+        val applySafeInsets = currentRoute != Routes.NOW_PLAYING
+        Column(
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (applySafeInsets) Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                    else Modifier
+                )
+        ) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.MAIN,

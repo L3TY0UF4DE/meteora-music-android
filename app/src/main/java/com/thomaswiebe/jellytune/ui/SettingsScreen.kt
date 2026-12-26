@@ -74,6 +74,12 @@ fun SettingsScreen(onBack: () -> Unit) {
     var skipSplash by remember {
         mutableStateOf(AppSettings.shouldSkipSplash(context))
     }
+    var automaticWhatsNew by remember {
+        mutableStateOf(AppSettings.shouldShowAutomaticWhatsNew(context))
+    }
+    var circlePlayButton by remember {
+        mutableStateOf(AppSettings.useCirclePlayPauseButton(context))
+    }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var cacheCleared by remember { mutableStateOf(false) }
 
@@ -179,6 +185,26 @@ fun SettingsScreen(onBack: () -> Unit) {
                     )
                 },
                 isChecked = audioDetails
+            )
+            Divider()
+            SettingRow(
+                title = "Circle play/pause button",
+                subtitle = "Keep the button circular when paused too",
+                switch = { isChecked, onCheckedChange ->
+                    Switch(
+                        checked = isChecked,
+                        onCheckedChange = {
+                            AppSettings.setCirclePlayPauseButton(context, it)
+                            circlePlayButton = it
+                            onCheckedChange(it)
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = ThemeColors.accent,
+                            checkedThumbColor = Color.White
+                        )
+                    )
+                },
+                isChecked = circlePlayButton
             )
             Divider()
             Row(
@@ -307,6 +333,26 @@ fun SettingsScreen(onBack: () -> Unit) {
                 else "You're on Meteora Music ${BuildConfig.VERSION_NAME}",
                 enabled = !checking,
                 onClick = { UpdateManager.checkForUpdates() }
+            )
+            Divider()
+            SettingRow(
+                title = "Show release notes after updates",
+                subtitle = "Automatically show the release-notes card once per new version",
+                switch = { isChecked, onCheckedChange ->
+                    Switch(
+                        checked = isChecked,
+                        onCheckedChange = {
+                            AppSettings.setShowAutomaticWhatsNew(context, it)
+                            automaticWhatsNew = it
+                            onCheckedChange(it)
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = ThemeColors.accent,
+                            checkedThumbColor = Color.White
+                        )
+                    )
+                },
+                isChecked = automaticWhatsNew
             )
             Divider()
             SettingsActionRow(

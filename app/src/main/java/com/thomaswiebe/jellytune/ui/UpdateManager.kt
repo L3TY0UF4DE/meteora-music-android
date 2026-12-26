@@ -60,7 +60,8 @@ object UpdateManager {
             val now = System.currentTimeMillis()
             val updateDue = now - AppSettings.lastAutomaticUpdateCheck(appContext) >= DAY_MILLIS
             val whatsNewDue =
-                AppSettings.lastSeenVersion(appContext) != BuildConfig.VERSION_NAME
+                AppSettings.shouldShowAutomaticWhatsNew(appContext) &&
+                    AppSettings.lastSeenVersion(appContext) != BuildConfig.VERSION_NAME
             if (!updateDue && !whatsNewDue) return@launch
             if (!checkMutex.tryLock()) return@launch
             isChecking = true
@@ -164,6 +165,14 @@ object UpdateManager {
     }
 
     fun dismissWhatsNew() {
+        whatsNew = null
+    }
+
+    /** "Don't show again": stop automatic cards for this and future versions. */
+    fun disableAutomaticWhatsNew(context: Context) {
+        val appContext = context.applicationContext
+        AppSettings.setShowAutomaticWhatsNew(appContext, false)
+        AppSettings.setLastSeenVersion(appContext, BuildConfig.VERSION_NAME)
         whatsNew = null
     }
 

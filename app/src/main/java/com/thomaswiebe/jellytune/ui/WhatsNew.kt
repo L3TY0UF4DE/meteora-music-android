@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -167,7 +168,7 @@ private fun inlineMarkdown(text: String): String {
 
 /** Modal post-update release notes card, also opened from Settings → What's New. */
 @Composable
-fun WhatsNewDialog(info: WhatsNewInfo, onDismiss: () -> Unit) {
+fun WhatsNewDialog(info: WhatsNewInfo, onDismiss: () -> Unit, onDisable: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     Dialog(
         onDismissRequest = onDismiss,
@@ -321,6 +322,19 @@ fun WhatsNewDialog(info: WhatsNewInfo, onDismiss: () -> Unit) {
                         colors = ButtonDefaults.buttonColors(containerColor = ThemeColors.accent)
                     ) {
                         Text("Continue", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    TextButton(onClick = onDisable) {
+                        Text(
+                            "Don't show again",
+                            color = Color.White.copy(alpha = 0.48f),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp
+                        )
                     }
                 }
             }

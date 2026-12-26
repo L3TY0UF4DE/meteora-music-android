@@ -56,6 +56,7 @@ import com.thomaswiebe.jellytune.ui.UpdateHost
 import com.thomaswiebe.jellytune.ui.UpdateManager
 import com.thomaswiebe.jellytune.ui.theme.MeteoraTheme
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
+import com.thomaswiebe.jellytune.ui.theme.AppBackground
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -191,15 +192,11 @@ fun AppRoot(debugLogin: MainActivity.DebugLogin?) {
     val session by sessionStore.session.collectAsState()
     val appContext = LocalContext.current.applicationContext
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ThemeColors.background)
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        AppBackground()
+
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+            modifier = Modifier.fillMaxSize()
         ) {
             val currentSession = session
             if (currentSession != null) {
