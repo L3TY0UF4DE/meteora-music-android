@@ -76,4 +76,32 @@ class PlayerControllerQueueTest {
         )
         assertEquals(1, PlayerController.index.value)
     }
+
+    @Test
+    fun switchingQueuesResetsTheSavedSnapshotPosition() {
+        PlayerController.setQueue(
+            listOf(song("a1", "A"), song("a2", "A")),
+            0
+        )
+        PlayerController.setPosition(42.5)
+
+        PlayerController.setQueue(listOf(song("b1", "B")), 0)
+
+        assertEquals(0.0, PlayerController.position.value, 0.0001)
+    }
+
+    @Test
+    fun addingToQueueKeepsTheCurrentPositionForTheSameTrack() {
+        PlayerController.setQueue(
+            listOf(song("a1", "A"), song("a2", "A")),
+            1
+        )
+        PlayerController.setPosition(42.5)
+
+        PlayerController.addToQueue(listOf(song("x1", "X")))
+
+        assertEquals(42.5, PlayerController.position.value, 0.0001)
+        assertEquals(1, PlayerController.index.value)
+        assertEquals(listOf("a1", "a2", "x1"), PlayerController.queue.value.map { it.id })
+    }
 }

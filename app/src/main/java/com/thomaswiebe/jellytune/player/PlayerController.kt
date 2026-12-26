@@ -64,9 +64,21 @@ object PlayerController {
         if (this.service === service) this.service = null
     }
 
-    fun setQueue(items: List<MediaItem>, index: Int) {
+    /**
+     * Replaces the queue and current index. [snapshotPositionSeconds] is the
+     * position written to the restore snapshot for the new current item; it is
+     * 0 when the current track changes and the caller passes the live position
+     * for queue-only edits that keep the current track.
+     */
+    fun setQueue(
+        items: List<MediaItem>,
+        index: Int,
+        snapshotPositionSeconds: Double = 0.0
+    ) {
         _queue.value = items
         _index.value = index
+        _position.value = snapshotPositionSeconds
+        PlaybackSnapshotStore.saveQueue(items, index, snapshotPositionSeconds)
     }
 
     fun setPlayback(isPlaying: Boolean, isBuffering: Boolean) {
@@ -98,6 +110,7 @@ object PlayerController {
         _position.value = 0.0
         _duration.value = 0.0
         _errorMessage.value = null
+        PlaybackSnapshotStore.clear()
     }
 
     // MARK: - Commands (mirror the iOS AudioPlayer API)
@@ -131,7 +144,11 @@ object PlayerController {
         val current = _index.value
         if (current !in queue.indices) return playFromUser(items, 0)
         val insertion = current + 1
-        setQueue(queue.take(insertion) + items + queue.drop(insertion), current)
+        setQueue(
+            queue.take(insertion) + items + queue.drop(insertion),
+            current,
+            snapshotPositionSeconds = _position.value
+        )
         return false
     }
 
@@ -161,7 +178,11 @@ object PlayerController {
             if (!sameAlbum) break
             insertion++
         }
-        setQueue(queue.take(insertion) + items + queue.drop(insertion), current)
+        setQueue(
+            queue.take(insertion) + items + queue.drop(insertion),
+            current,
+            snapshotPositionSeconds = _position.value
+        )
         return false
     }
 
@@ -171,8 +192,22 @@ object PlayerController {
         val queue = _queue.value
         val current = _index.value
         if (current !in queue.indices) return playFromUser(items, 0)
-        setQueue(queue + items, current)
+        setQueue(queue + items, current, snapshotPositionSeconds = _position.value)
         return false
+    }
+
+    /**
+     * Restores the persisted queue in full, selects its saved index and pauses
+     * at the saved timestamp. The caller (Home) opens Now Playing on success.
+     */
+    fun restoreSavedQueue(): Boolean {
+        val snapshot = PlaybackSnapshotStore.revalidate() ?: return false
+        val currentService = service ?: return false
+        return currentService.restore(
+            queue = snapshot.queue,
+            index = snapshot.index,
+            positionSeconds = snapshot.positionSeconds
+        )
     }
 
     fun togglePlayPause() = service?.togglePlayPause()

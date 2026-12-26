@@ -3,6 +3,7 @@ package com.thomaswiebe.jellytune.core
 import android.content.Context
 import com.thomaswiebe.jellytune.data.JellyfinClient
 import com.thomaswiebe.jellytune.data.JellyfinSession
+import com.thomaswiebe.jellytune.player.PlaybackSnapshotStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +55,7 @@ class SessionStore(context: Context) {
     fun signOut() {
         _session.value = null
         CredentialStore.delete(appContext)
+        PlaybackSnapshotStore.clear(appContext)
     }
 
     suspend fun refreshServerInfo() {

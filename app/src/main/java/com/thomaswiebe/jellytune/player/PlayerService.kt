@@ -57,13 +57,25 @@ class PlayerService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var artworkBitmap: Bitmap? = null
+    private var snapshotPositionTicks = 0
+    private var pendingRestoreTrackID: String? = null
+    private var pendingRestorePositionMs: Long? = null
 
     private val ticker = object : Runnable {
         override fun run() {
             val exo = player ?: return
             val position = exo.currentPosition / 1000.0
-            if (position.isFinite() && position >= 0) {
+            if (pendingRestorePositionMs == null && position.isFinite() && position >= 0) {
                 PlayerController.setPosition(position)
+                val current = PlayerController.currentItem
+                if (current != null) {
+                    snapshotPositionTicks += 1
+                    if (snapshotPositionTicks % 2 == 0) {
+                        // Only the tiny position record is rewritten here; the
+                        // queue JSON is saved on queue/index changes instead.
+                        PlaybackSnapshotStore.savePosition(current.id, position)
+                    }
+                }
             }
             val itemDuration = exo.duration
             if (itemDuration > 0 && itemDuration != androidx.media3.common.C.TIME_UNSET) {
@@ -84,6 +96,15 @@ class PlayerService : Service() {
             PlayerController.setPlayback(isPlaying, PlayerController.isBuffering.value)
             updatePlaybackState()
             if (isPlaying) {
+                // The queue-end path clears the snapshot. If the user presses
+                // play again on that ended queue, re-arm it for this new run.
+                if (!PlaybackSnapshotStore.hasQueueSnapshot()) {
+                    val queue = PlayerController.queue.value
+                    val index = PlayerController.index.value
+                    if (queue.getOrNull(index) != null) {
+                        PlaybackSnapshotStore.saveQueue(queue, index, PlayerController.position.value)
+                    }
+                }
                 PlayerController.currentItem?.let { item ->
                     reporter.resumeOrStart(item, player?.currentPosition?.div(1000.0) ?: 0.0)
                 }
@@ -91,12 +112,16 @@ class PlayerService : Service() {
                 val pos = player?.currentPosition?.div(1000.0) ?: 0.0
                 reporter.progress(pos, isPaused = true, force = true)
             }
+            persistSnapshotPosition()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
                 Player.STATE_BUFFERING -> PlayerController.setPlayback(PlayerController.isPlaying.value, true)
-                Player.STATE_READY -> PlayerController.setPlayback(player?.isPlaying == true, false)
+                Player.STATE_READY -> {
+                    PlayerController.setPlayback(player?.isPlaying == true, false)
+                    applyPendingRestoreSeek()
+                }
                 Player.STATE_ENDED -> advanceAfterCompletion()
             }
             updatePlaybackState()
@@ -150,6 +175,8 @@ class PlayerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        SessionStore.init(applicationContext)
+        PlaybackSnapshotStore.init(applicationContext)
         val exo = ExoPlayer.Builder(this).build()
         exo.addListener(playerListener)
         player = exo
@@ -190,6 +217,7 @@ class PlayerService : Service() {
     }
 
     override fun onDestroy() {
+        persistSnapshotPosition()
         handler.removeCallbacks(ticker)
         PlayerController.detach(this)
         mediaSession?.isActive = false
@@ -206,6 +234,24 @@ class PlayerService : Service() {
         if (items.isEmpty()) return
         PlayerController.setQueue(items, startingAt.coerceIn(0, items.size - 1))
         loadCurrentTrack(autoplay = true)
+    }
+
+    /**
+     * Restores a saved queue without starting playback: the full queue/index is
+     * rebuilt, the current track is prepared, and once ExoPlayer reports READY
+     * the saved timestamp is applied. Playback stays paused at that timestamp.
+     */
+    fun restore(queue: List<MediaItem>, index: Int, positionSeconds: Double): Boolean {
+        if (player == null || queue.isEmpty() || index !in queue.indices) return false
+        val target = PlaybackSnapshotValidation.clampPosition(positionSeconds, queue[index])
+        PlayerController.setQueue(queue, index, snapshotPositionSeconds = target)
+        PlayerController.setPlayback(false, false)
+        loadCurrentTrack(
+            autoplay = false,
+            startAtSeconds = target,
+            seekAfterPrepare = true
+        )
+        return true
     }
 
     fun togglePlayPause() {
@@ -247,8 +293,13 @@ class PlayerService : Service() {
         val exo = player ?: return
         val duration = PlayerController.duration.value
         val clamped = to.coerceIn(0.0, if (duration > 0) duration else to)
+        pendingRestoreTrackID = null
+        pendingRestorePositionMs = null
         exo.seekTo((clamped * 1000).toLong())
         PlayerController.setPosition(clamped)
+        PlayerController.currentItem?.let {
+            PlaybackSnapshotStore.savePosition(it.id, clamped)
+        }
         reporter.progress(
             position = clamped,
             isPaused = !exo.isPlaying,
@@ -289,7 +340,11 @@ class PlayerService : Service() {
         loadCurrentTrack(autoplay = true)
     }
 
-    private fun loadCurrentTrack(autoplay: Boolean) {
+    private fun loadCurrentTrack(
+        autoplay: Boolean,
+        startAtSeconds: Double = 0.0,
+        seekAfterPrepare: Boolean = false
+    ) {
         val exo = player ?: return
         val item = PlayerController.currentItem ?: return
         val previousPosition = PlayerController.position.value
@@ -298,20 +353,57 @@ class PlayerService : Service() {
             return
         }
 
+        pendingRestoreTrackID = if (seekAfterPrepare) item.id else null
+        pendingRestorePositionMs = if (seekAfterPrepare) (startAtSeconds * 1000).toLong() else null
+
         PlayerController.setError(null)
-        PlayerController.setPosition(0.0)
+        PlayerController.setPosition(startAtSeconds)
         PlayerController.setDuration(item.duration)
 
         exo.setMediaItem(Media3Item.fromUri(client.streamURL(item)))
         exo.prepare()
+        // Seek immediately as well as on READY: ExoPlayer holds a pre-prepare
+        // seek until the timeline is ready, and the listener covers any later
+        // readiness transition so the timestamp always lands on the new track.
+        if (startAtSeconds > 0.0) {
+            exo.seekTo((startAtSeconds * 1000).toLong())
+        }
 
         if (autoplay) {
             reporter.start(item, position = 0.0, previousPosition = previousPosition)
             exo.play()
+        } else {
+            // Restore must leave playback paused, even if the player was
+            // previously in a playWhenReady state.
+            exo.pause()
         }
 
         publishMetadata(item)
         startForegroundNotification(playing = autoplay)
+    }
+
+    private fun persistSnapshotPosition() {
+        if (pendingRestorePositionMs != null) return
+        val item = PlayerController.currentItem ?: return
+        val exo = player ?: return
+        val position = exo.currentPosition / 1000.0
+        if (position.isFinite() && position >= 0) {
+            PlaybackSnapshotStore.savePosition(item.id, position)
+        }
+    }
+
+    /** Applies the restored timestamp after the new media item is actually ready. */
+    private fun applyPendingRestoreSeek() {
+        val exo = player ?: return
+        val positionMs = pendingRestorePositionMs ?: return
+        val trackID = pendingRestoreTrackID
+        pendingRestorePositionMs = null
+        pendingRestoreTrackID = null
+        if (trackID == null || trackID != PlayerController.currentItem?.id) return
+        exo.seekTo(positionMs)
+        val seconds = positionMs / 1000.0
+        PlayerController.setPosition(seconds)
+        PlaybackSnapshotStore.savePosition(trackID, seconds)
     }
 
     private fun advanceAfterCompletion() {
@@ -322,6 +414,7 @@ class PlayerService : Service() {
             reporter.stop(position = PlayerController.duration.value)
             exo.pause()
             seek(0.0)
+            PlaybackSnapshotStore.clear()
         }
     }
 

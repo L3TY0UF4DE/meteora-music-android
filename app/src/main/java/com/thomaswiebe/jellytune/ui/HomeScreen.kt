@@ -1,6 +1,7 @@
 package com.thomaswiebe.jellytune.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +25,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
@@ -57,12 +60,16 @@ import com.thomaswiebe.jellytune.core.LibraryStore
 import com.thomaswiebe.jellytune.core.LoadState
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.MediaItem
+import com.thomaswiebe.jellytune.player.PlaybackSnapshot
+import com.thomaswiebe.jellytune.player.PlaybackSnapshotStore
+import com.thomaswiebe.jellytune.player.PlayerController
 import com.thomaswiebe.jellytune.ui.components.AlbumCard
 import com.thomaswiebe.jellytune.ui.components.AlbumCardWithQueueMenu
 import com.thomaswiebe.jellytune.ui.components.LoadingStateView
 import com.thomaswiebe.jellytune.ui.components.SectionTitle
 import com.thomaswiebe.jellytune.ui.components.StateView
 import com.thomaswiebe.jellytune.ui.theme.ThemeColors
+import com.thomaswiebe.jellytune.util.Fmt
 import java.util.Calendar
 
 @Composable
@@ -75,6 +82,7 @@ fun HomeScreen(
     val library = LibraryStore.instance ?: return
     val sessionStore = SessionStore.instance ?: return
     val client = remember { sessionStore.client() }
+    val feedback = LocalQueueFeedback.current
 
     val recentAlbums by library.recentAlbums.collectAsState()
     val recentState by library.recentAlbumsState.collectAsState()
@@ -85,8 +93,15 @@ fun HomeScreen(
     val librariesState by library.librariesState.collectAsState()
     val selectedLibrary = libraries.firstOrNull { it.id == selectedLibraryID }
     var showLibraryMenu by remember { mutableStateOf(false) }
+    val queue by PlayerController.queue.collectAsState()
+    val queueIndex by PlayerController.index.collectAsState()
+    val restorable by PlaybackSnapshotStore.restorable.collectAsState()
 
-    LaunchedEffect(Unit) { library.loadRecentAlbums() }
+    LaunchedEffect(Unit) {
+        library.loadRecentAlbums()
+        // Re-check the age/owner/position of the stored snapshot quietly.
+        PlaybackSnapshotStore.revalidate()
+    }
 
     val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
     val greeting = when (hour) {
@@ -262,6 +277,21 @@ fun HomeScreen(
             }
         }
 
+        val restoreCandidate = restorable
+        if (restoreCandidate != null && queue.getOrNull(queueIndex) == null) {
+            Spacer(Modifier.height(16.dp))
+            RestoreQueueCard(
+                snapshot = restoreCandidate,
+                onClick = {
+                    if (PlayerController.restoreSavedQueue()) {
+                        AppNav.openNowPlaying?.invoke()
+                    } else {
+                        feedback.show("Couldn't restore the saved queue")
+                    }
+                }
+            )
+        }
+
         Spacer(Modifier.height(24.dp))
 
         SectionTitle(
@@ -363,6 +393,87 @@ fun HomeScreen(
         }
 
         Spacer(Modifier.height(26.dp))
+    }
+}
+
+@Composable
+private fun RestoreQueueCard(snapshot: PlaybackSnapshot, onClick: () -> Unit) {
+    val item = snapshot.currentItem ?: return
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFF3A256E), Color(0xFF1A1430))))
+            .border(0.8.dp, ThemeColors.accentBright.copy(alpha = 0.32f), shape)
+            .clickable(onClickLabel = "Restore queue", onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(ThemeColors.accent.copy(alpha = 0.26f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Filled.History,
+                contentDescription = null,
+                tint = ThemeColors.accentBright,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Restore queue",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                item.name,
+                color = Color.White.copy(alpha = 0.86f),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "Paused at ${Fmt.time(snapshot.positionSeconds)} · ${
+                    if (snapshot.queue.size == 1) "1 song" else "${snapshot.queue.size} songs"
+                }",
+                color = ThemeColors.textSecondary,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(ThemeColors.accent.copy(alpha = 0.88f))
+                .padding(horizontal = 11.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(Modifier.width(2.dp))
+            Text(
+                "Restore",
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp
+            )
+        }
     }
 }
 

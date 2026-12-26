@@ -40,6 +40,7 @@ import com.thomaswiebe.jellytune.core.LibraryStore
 import com.thomaswiebe.jellytune.core.AppSettings
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.JellyfinClient
+import com.thomaswiebe.jellytune.player.PlaybackSnapshotStore
 import com.thomaswiebe.jellytune.player.PlayerService
 import com.thomaswiebe.jellytune.ui.LaunchSplash
 import com.thomaswiebe.jellytune.ui.LocalQueueFeedback
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
         )
 
         SessionStore.init(applicationContext)
+        PlaybackSnapshotStore.init(applicationContext)
         bindService(
             Intent(this, PlayerService::class.java),
             serviceConnection,

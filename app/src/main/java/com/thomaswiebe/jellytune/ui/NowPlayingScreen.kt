@@ -1,5 +1,9 @@
 package com.thomaswiebe.jellytune.ui
 
+import android.widget.Toast
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Pause
@@ -48,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -113,7 +119,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // Ambient backdrop: low-res cover blown up under a dark gradient.
         AmbientArtwork(
-            url = client?.imageURL(track.artworkItemID, 48) ?: "",
+            url = client?.imageURL(track.artworkItemID, 128) ?: "",
             modifier = Modifier.fillMaxSize()
         )
         Box(
@@ -122,10 +128,10 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.Black.copy(alpha = 0.30f),
-                            Color.Black.copy(alpha = 0.48f),
-                            Color.Black.copy(alpha = 0.86f),
-                            Color.Black.copy(alpha = 0.96f)
+                            Color.Black.copy(alpha = 0.0f),
+                            Color.Black.copy(alpha = 0.16f),
+                            Color.Black.copy(alpha = 0.42f),
+                            Color.Black.copy(alpha = 0.60f)
                         )
                     )
                 )
@@ -393,6 +399,15 @@ private fun Transport(
     onNext: () -> Unit,
     onPlayPause: () -> Unit
 ) {
+    val playButtonCornerRadius by animateDpAsState(
+        targetValue = if (isPlaying) 36.dp else 16.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "playPauseCornerRadius"
+    )
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -415,7 +430,7 @@ private fun Transport(
         Box(
             modifier = Modifier
                 .size(72.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(playButtonCornerRadius))
                 .background(Color.White)
                 .clickable(onClick = onPlayPause),
             contentAlignment = Alignment.Center
@@ -424,7 +439,9 @@ private fun Transport(
                 CircularProgressIndicator(
                     color = Color.Black,
                     strokeWidth = 3.dp,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier
+                        .size(26.dp)
+                        .semantics { contentDescription = "Buffering" }
                 )
             } else {
                 Icon(
@@ -474,6 +491,7 @@ private fun Transport(
 @Composable
 private fun VolumeControl() {
     val volume by PlayerController.volume.collectAsState()
+    val context = LocalContext.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -508,6 +526,37 @@ private fun VolumeControl() {
             tint = Color.White.copy(alpha = 0.55f),
             modifier = Modifier.size(16.dp)
         )
+        Spacer(Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f))
+                .clickable {
+                    when (AudioOutputSwitcher.open(context)) {
+                        AudioOutputSwitcher.Result.SYSTEM_SWITCHER -> Unit
+                        AudioOutputSwitcher.Result.BLUETOOTH_SETTINGS -> Toast.makeText(
+                            context,
+                            "Opening Bluetooth settings to choose the audio output",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        AudioOutputSwitcher.Result.UNAVAILABLE -> Toast.makeText(
+                            context,
+                            "Couldn't open the audio output picker. Open your device's " +
+                                "sound settings to change the audio output.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Filled.Devices,
+                contentDescription = "Change audio output",
+                tint = ThemeColors.accentBright,
+                modifier = Modifier.size(17.dp)
+            )
+        }
     }
 }
 

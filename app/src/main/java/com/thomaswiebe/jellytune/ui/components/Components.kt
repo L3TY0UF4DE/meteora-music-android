@@ -1,5 +1,11 @@
 package com.thomaswiebe.jellytune.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,6 +50,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -240,15 +247,32 @@ fun AmbientArtwork(url: String?, modifier: Modifier = Modifier) {
             .background(Color(0xFF291A45))
     ) {
         if (url != null) {
+            // A very slow 36s drift back and forth. Reading the animated value
+            // inside graphicsLayer keeps the motion off the recomposition path.
+            val transition = rememberInfiniteTransition(label = "ambient-artwork")
+            val drift by transition.animateFloat(
+                initialValue = -1f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 36_000, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "ambient-artwork-drift"
+            )
             AsyncImage(
                 model = url,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .blur(24.dp)
-                    .scale(1.5f)
-                    .then(Modifier),
+                    .blur(16.dp)
+                    .scale(1.55f)
+                    .graphicsLayer {
+                        // The 1.55 scale leaves plenty of bleed, so this tiny
+                        // diagonal pan never reveals an edge.
+                        translationX = drift * 14.dp.toPx()
+                        translationY = drift * 10.dp.toPx()
+                    },
                 alpha = 0.75f
             )
         }
