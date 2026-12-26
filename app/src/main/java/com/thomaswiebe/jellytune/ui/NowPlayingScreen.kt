@@ -157,7 +157,6 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                     duration = duration,
                     onSeek = { PlayerController.seek(it) }
                 )
-                VolumeControl()
                 Transport(
                     isPlaying = isPlaying,
                     isBuffering = isBuffering,
@@ -167,6 +166,8 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                     onNext = { PlayerController.next() },
                     onPlayPause = { PlayerController.togglePlayPause() }
                 )
+                Spacer(Modifier.height(8.dp))
+                VolumeControl()
                 Spacer(Modifier.height(14.dp))
             } else {
                 PlayerLayout(
@@ -318,7 +319,6 @@ private fun PlayerLayout(
         }
         Spacer(Modifier.weight(0.10f))
         Scrubber(position = position, duration = duration, onSeek = onSeek)
-        VolumeControl()
         Spacer(Modifier.weight(0.08f))
         if (errorMessage != null) {
             PlaybackErrorBanner(
@@ -339,6 +339,8 @@ private fun PlayerLayout(
             onNext = onNext,
             onPlayPause = onPlayPause
         )
+        Spacer(Modifier.height(8.dp))
+        VolumeControl()
         Spacer(Modifier.weight(0.05f))
     }
 }
@@ -495,6 +497,7 @@ private fun VolumeControl() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(34.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.055f))
             .padding(horizontal = 12.dp),

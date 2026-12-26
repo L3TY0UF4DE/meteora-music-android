@@ -87,6 +87,14 @@ fun MeteoraTheme(content: @Composable () -> Unit) {
 /** Static ambient backdrop: deep aubergine gradient plus two soft brand glows. */
 @Composable
 fun AppBackground(modifier: Modifier = Modifier) {
+    val density = LocalDensity.current
+    val topGlowCenter = with(density) { Offset(230.dp.toPx(), 230.dp.toPx()) }
+    val topGlowRadius = with(density) { 230.dp.toPx() }
+    val startGlowCenter = with(density) { Offset(190.dp.toPx(), 190.dp.toPx()) }
+    val startGlowRadius = with(density) { 190.dp.toPx() }
+    val endGlowCenter = with(density) { Offset(215.dp.toPx(), 215.dp.toPx()) }
+    val endGlowRadius = with(density) { 215.dp.toPx() }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -101,8 +109,8 @@ fun AppBackground(modifier: Modifier = Modifier) {
                 .background(
                     Brush.radialGradient(
                         colors = listOf(ThemeColors.accent.copy(alpha = 0.22f), Color.Transparent),
-                        center = Offset(230f, 230f),
-                        radius = 230f
+                        center = topGlowCenter,
+                        radius = topGlowRadius
                     )
                 )
         )
@@ -115,8 +123,8 @@ fun AppBackground(modifier: Modifier = Modifier) {
                 .background(
                     Brush.radialGradient(
                         colors = listOf(ThemeColors.pink.copy(alpha = 0.16f), Color.Transparent),
-                        center = Offset(190f, 190f),
-                        radius = 190f
+                        center = startGlowCenter,
+                        radius = startGlowRadius
                     )
                 )
         )
@@ -129,8 +137,8 @@ fun AppBackground(modifier: Modifier = Modifier) {
                 .background(
                     Brush.radialGradient(
                         colors = listOf(ThemeColors.cyan.copy(alpha = 0.14f), Color.Transparent),
-                        center = Offset(215f, 215f),
-                        radius = 215f
+                        center = endGlowCenter,
+                        radius = endGlowRadius
                     )
                 )
         )
