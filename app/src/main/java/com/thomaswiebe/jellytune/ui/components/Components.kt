@@ -247,14 +247,14 @@ fun AmbientArtwork(url: String?, modifier: Modifier = Modifier) {
             .background(Color(0xFF291A45))
     ) {
         if (url != null) {
-            // A very slow 36s drift back and forth. Reading the animated value
+            // A slow 26s drift back and forth. Reading the animated value
             // inside graphicsLayer keeps the motion off the recomposition path.
             val transition = rememberInfiniteTransition(label = "ambient-artwork")
             val drift by transition.animateFloat(
                 initialValue = -1f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 36_000, easing = LinearEasing),
+                    animation = tween(durationMillis = 26_000, easing = LinearEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "ambient-artwork-drift"
@@ -270,8 +270,8 @@ fun AmbientArtwork(url: String?, modifier: Modifier = Modifier) {
                     .graphicsLayer {
                         // The 1.55 scale leaves plenty of bleed, so this tiny
                         // diagonal pan never reveals an edge.
-                        translationX = drift * 14.dp.toPx()
-                        translationY = drift * 10.dp.toPx()
+                        translationX = drift * 18.dp.toPx()
+                        translationY = drift * 12.dp.toPx()
                     },
                 alpha = 0.75f
             )
