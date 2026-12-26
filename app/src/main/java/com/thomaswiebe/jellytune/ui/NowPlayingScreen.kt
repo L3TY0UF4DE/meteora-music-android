@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -59,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.sp
 import com.thomaswiebe.jellytune.core.SessionStore
 import com.thomaswiebe.jellytune.data.LyricsCache
@@ -490,10 +493,17 @@ private fun Transport(
 }
 
 /** Styled live volume control matching the macOS Now Playing slider. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun VolumeControl() {
     val volume by PlayerController.volume.collectAsState()
     val context = LocalContext.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = Color.White,
+        activeTrackColor = ThemeColors.accentBright,
+        inactiveTrackColor = Color.White.copy(alpha = 0.20f)
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -513,11 +523,24 @@ private fun VolumeControl() {
             value = volume,
             onValueChange = { PlayerController.setVolume(it) },
             valueRange = 0f..1f,
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = ThemeColors.accentBright,
-                inactiveTrackColor = Color.White.copy(alpha = 0.20f)
-            ),
+            colors = sliderColors,
+            interactionSource = interactionSource,
+            thumb = {
+                SliderDefaults.Thumb(
+                    interactionSource = interactionSource,
+                    colors = sliderColors,
+                    enabled = true,
+                    thumbSize = DpSize(16.dp, 16.dp)
+                )
+            },
+            track = { sliderState ->
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    colors = sliderColors,
+                    enabled = true,
+                    modifier = Modifier.height(4.dp)
+                )
+            },
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 4.dp)
